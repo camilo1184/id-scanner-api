@@ -76,6 +76,7 @@ public class ColombianIdParserService {
         // This is a simplified parser that handles common formats
         
         String[] lines = data.split("\n");
+        ColombianIdDocument.DocumentType documentType = null;
         
         for (String line : lines) {
             line = line.trim();
@@ -83,11 +84,11 @@ public class ColombianIdParserService {
             
             // Try to extract fields based on common patterns
             if (line.startsWith("DL") || line.contains("LICENCIA")) {
-                builder.documentType(ColombianIdDocument.DocumentType.DRIVERS_LICENSE);
+                documentType = ColombianIdDocument.DocumentType.DRIVERS_LICENSE;
             } else if (line.contains("CEDULA DE EXTRANJERIA") || line.contains("CE")) {
-                builder.documentType(ColombianIdDocument.DocumentType.CEDULA_EXTRANJERIA);
+                documentType = ColombianIdDocument.DocumentType.CEDULA_EXTRANJERIA;
             } else if (line.contains("CEDULA") || line.contains("CC")) {
-                builder.documentType(ColombianIdDocument.DocumentType.CEDULA);
+                documentType = ColombianIdDocument.DocumentType.CEDULA;
             }
             
             // Parse field codes (AAMVA standard-like format used in many countries)
@@ -100,9 +101,10 @@ public class ColombianIdParserService {
         }
         
         // If document type not determined, default to CEDULA
-        if (builder.build().getDocumentType() == null) {
-            builder.documentType(ColombianIdDocument.DocumentType.CEDULA);
+        if (documentType == null) {
+            documentType = ColombianIdDocument.DocumentType.CEDULA;
         }
+        builder.documentType(documentType);
         
         return builder.build();
     }
