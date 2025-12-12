@@ -1,0 +1,364 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TarjetaIdentidadParser.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">id-scanner-api</a> &gt; <a href="index.source.html" class="el_package">com.api.idscanner.service.parser</a> &gt; <span class="el_source">TarjetaIdentidadParser.java</span></div><h1>TarjetaIdentidadParser.java</h1><pre class="source lang-java linenums">package com.api.idscanner.service.parser;
+
+import com.api.idscanner.constants.Constants;
+import com.api.idscanner.dto.ColombianDocumentResponse;
+import com.api.idscanner.dto.DocumentType;
+import com.api.idscanner.exception.BarcodeProcessingException;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Parser for Colombian Identity Card (Tarjeta de Identidad).
+ * 
+ * The Identity Card (TI) is the identification document for minors in Colombia.
+ * Typical PDF417 structure:
+ * - Starts with type indicator (can be &quot;I&quot;, &quot;TI&quot; or similar)
+ * - Followed by the document number
+ * - Personal information
+ */
+<span class="fc" id="L25">@Slf4j</span>
+@Component
+<span class="fc" id="L27">public class TarjetaIdentidadParser extends BaseDocumentParser {</span>
+    
+    @Override
+    public boolean canParse(String rawContent) {
+<span class="fc bfc" id="L31" title="All 4 branches covered.">        if (rawContent == null || rawContent.isEmpty()) {</span>
+<span class="fc" id="L32">            return false;</span>
+        }
+        
+        // Clean content of special characters and spaces
+<span class="fc" id="L36">        String trimmed = rawContent.trim().replaceAll(&quot;[\\r\\n]+&quot;, &quot;&quot;);</span>
+        
+<span class="fc" id="L38">        log.debug(&quot;TarjetaIdentidadParser.canParse - Evaluating content: '{}' (length: {})&quot;, </span>
+<span class="pc bpc" id="L39" title="1 of 2 branches missed.">                  trimmed.length() &gt; 50 ? trimmed.substring(0, 50) + &quot;...&quot; : trimmed, </span>
+<span class="fc" id="L40">                  trimmed.length());</span>
+        
+        // Detect if starts with &quot;I&quot; followed by numbers (typical TI format)
+        // TI number can have between 6 and 11 digits
+<span class="pc bpc" id="L44" title="1 of 4 branches missed.">        if (trimmed.matches(&quot;^I\\d{6,11}.*&quot;) || trimmed.matches(&quot;(?s)^I\\d{6,11}.*&quot;)) {</span>
+<span class="fc" id="L45">            log.debug(&quot;Detected Identity Card pattern (I+numbers format)&quot;);</span>
+<span class="fc" id="L46">            return true;</span>
+        }
+        
+        // Detect if contains &quot;TI&quot; or &quot;TARJETA&quot; indicator
+<span class="fc" id="L50">        String upper = trimmed.toUpperCase();</span>
+<span class="pc bpc" id="L51" title="1 of 6 branches missed.">        if (upper.contains(&quot;TARJETA&quot;) || upper.contains(&quot; TI &quot;) || upper.startsWith(&quot;TI&quot;)) {</span>
+<span class="fc" id="L52">            log.debug(&quot;Detected Identity Card pattern (contains TI/TARJETA)&quot;);</span>
+<span class="fc" id="L53">            return true;</span>
+        }
+        
+        // Check if it's a NUIP (Personal Unique Identification Number)
+        // which is the modern TI format - 10 or 11 digits
+<span class="pc bpc" id="L58" title="1 of 4 branches missed.">        if (trimmed.matches(&quot;^\\d{10,11}$&quot;) || trimmed.matches(&quot;^I?\\d{10,11}$&quot;)) {</span>
+<span class="fc" id="L59">            log.debug(&quot;Detected possible Identity Card NUIP&quot;);</span>
+<span class="fc" id="L60">            return true;</span>
+        }
+        
+<span class="fc" id="L63">        return false;</span>
+    }
+
+    @Override
+    public ColombianDocumentResponse parse(String rawContent) {
+<span class="fc" id="L68">        log.debug(&quot;Parsing Identity Card. Length: {}&quot;, rawContent.length());</span>
+        
+        try {
+<span class="fc" id="L71">            String trimmed = rawContent.trim();</span>
+<span class="fc" id="L72">            Map&lt;String, Object&gt; additionalData = new HashMap&lt;&gt;();</span>
+            
+            // Extract document number
+<span class="fc" id="L75">            String documentNumber = extractDocumentNumber(trimmed);</span>
+            
+            // Try to extract more information if available
+<span class="fc" id="L78">            String firstName = null;</span>
+<span class="fc" id="L79">            String secondName = null;</span>
+<span class="fc" id="L80">            String firstSurname = null;</span>
+<span class="fc" id="L81">            String secondSurname = null;</span>
+<span class="fc" id="L82">            String fullName = null;</span>
+<span class="fc" id="L83">            String gender = null;</span>
+<span class="fc" id="L84">            String genderDescription = null;</span>
+<span class="fc" id="L85">            LocalDate birthDate = null;</span>
+<span class="fc" id="L86">            String bloodType = null;</span>
+<span class="fc" id="L87">            LocalDate expeditionDate = null;</span>
+<span class="fc" id="L88">            String expeditionPlace = null;</span>
+            
+            // If content is longer, try to extract additional fields
+<span class="fc bfc" id="L91" title="All 2 branches covered.">            if (trimmed.length() &gt; 20) {</span>
+                // Try different TI structures
+<span class="fc" id="L93">                Map&lt;String, String&gt; extractedData = extractPersonalInfo(trimmed);</span>
+                
+<span class="fc" id="L95">                firstName = extractedData.get(Constants.FIELD_FIRST_NAME);</span>
+<span class="fc" id="L96">                secondName = extractedData.get(Constants.FIELD_SECOND_NAME);</span>
+<span class="fc" id="L97">                firstSurname = extractedData.get(Constants.FIELD_FIRST_SURNAME);</span>
+<span class="fc" id="L98">                secondSurname = extractedData.get(Constants.FIELD_SECOND_SURNAME);</span>
+<span class="fc" id="L99">                gender = extractedData.get(Constants.FIELD_GENDER);</span>
+<span class="fc bfc" id="L100" title="All 2 branches covered.">                genderDescription = gender != null ? parseGender(gender) : null;</span>
+                
+<span class="fc" id="L102">                String birthDateStr = extractedData.get(Constants.FIELD_BIRTH_DATE);</span>
+<span class="fc bfc" id="L103" title="All 2 branches covered.">                if (birthDateStr != null) {</span>
+<span class="fc" id="L104">                    birthDate = parseBirthDate(birthDateStr);</span>
+                }
+                
+<span class="fc" id="L107">                bloodType = extractedData.get(Constants.FIELD_BLOOD_TYPE);</span>
+                
+                // Build full name if data is available
+<span class="fc" id="L110">                fullName = buildFullName(firstName, secondName, firstSurname, secondSurname);</span>
+            }
+            
+<span class="fc" id="L113">            additionalData.put(&quot;documentFormat&quot;, &quot;NUIP&quot;);</span>
+<span class="fc" id="L114">            additionalData.put(&quot;minorDocument&quot;, true);</span>
+            
+<span class="fc" id="L116">            return ColombianDocumentResponse.builder()</span>
+<span class="fc" id="L117">                .documentType(DocumentType.TARJETA_IDENTIDAD)</span>
+<span class="fc" id="L118">                .documentTypeDescription(DocumentType.TARJETA_IDENTIDAD.getDescription())</span>
+<span class="fc" id="L119">                .documentNumber(documentNumber)</span>
+<span class="fc" id="L120">                .firstName(firstName)</span>
+<span class="fc" id="L121">                .secondName(secondName)</span>
+<span class="fc" id="L122">                .firstSurname(firstSurname)</span>
+<span class="fc" id="L123">                .secondSurname(secondSurname)</span>
+<span class="fc" id="L124">                .fullName(fullName)</span>
+<span class="fc" id="L125">                .gender(gender)</span>
+<span class="fc" id="L126">                .genderDescription(genderDescription)</span>
+<span class="fc" id="L127">                .birthDate(birthDate)</span>
+<span class="fc" id="L128">                .bloodType(bloodType)</span>
+<span class="fc" id="L129">                .expeditionDate(expeditionDate)</span>
+<span class="fc" id="L130">                .expeditionPlace(expeditionPlace)</span>
+<span class="fc" id="L131">                .nationality(&quot;Colombian&quot;)</span>
+<span class="fc" id="L132">                .additionalData(additionalData)</span>
+<span class="fc" id="L133">                .build();</span>
+                
+<span class="nc" id="L135">        } catch (Exception e) {</span>
+<span class="nc" id="L136">            log.error(Constants.LOG_ERROR_PARSING_IDENTITY_CARD, e.getMessage());</span>
+<span class="nc" id="L137">            throw new BarcodeProcessingException(Constants.ERROR_PARSING_IDENTITY_CARD + e.getMessage(), e);</span>
+        }
+    }
+
+    @Override
+    public DocumentType getDocumentType() {
+<span class="fc" id="L143">        return DocumentType.TARJETA_IDENTIDAD;</span>
+    }
+
+    @Override
+    public int getPriority() {
+<span class="fc" id="L148">        return 90; // High priority, after Citizenship ID</span>
+    }
+
+    /**
+     * Extracts the document number from raw content.
+     * 
+     * Typical Colombian TI structure:
+     * - Position 0: &quot;I&quot; (type indicator)
+     * - Positions 1-9: Internal code/date (e.g.: 358635889)
+     * - Positions 10-19: 10-digit NUIP document number (e.g.: 1072665393)
+     */
+    private String extractDocumentNumber(String content) {
+<span class="fc" id="L160">        log.debug(&quot;Extracting TI document number. Content: {}&quot;, </span>
+<span class="fc bfc" id="L161" title="All 2 branches covered.">                  content.length() &gt; 30 ? content.substring(0, 30) + &quot;...&quot; : content);</span>
+        
+<span class="fc" id="L163">        String cleaned = content;</span>
+        
+        // If starts with &quot;I&quot;, remove that prefix
+<span class="pc bpc" id="L166" title="1 of 6 branches missed.">        if (cleaned.startsWith(&quot;I&quot;) &amp;&amp; cleaned.length() &gt; 1 &amp;&amp; Character.isDigit(cleaned.charAt(1))) {</span>
+<span class="fc" id="L167">            cleaned = cleaned.substring(1);</span>
+        }
+        
+        // TI has a 9-digit code followed by a 10-digit document number
+        // Look specifically for a 10-digit number starting with 10 (typical NUIP)
+<span class="fc" id="L172">        Matcher nuipMatcher = Pattern.compile(&quot;10\\d{8}&quot;).matcher(cleaned);</span>
+<span class="fc bfc" id="L173" title="All 2 branches covered.">        if (nuipMatcher.find()) {</span>
+<span class="fc" id="L174">            String nuip = nuipMatcher.group();</span>
+<span class="fc" id="L175">            log.debug(&quot;NUIP found: {}&quot;, nuip);</span>
+<span class="fc" id="L176">            return nuip;</span>
+        }
+        
+        // If content has at least 19 digits after the &quot;I&quot;,
+        // NUIP is at positions 9-18 (after the 9-digit code)
+<span class="pc bpc" id="L181" title="1 of 4 branches missed.">        if (cleaned.length() &gt;= 19 &amp;&amp; cleaned.substring(0, 19).matches(&quot;\\d{19}&quot;)) {</span>
+<span class="fc" id="L182">            String nuip = cleaned.substring(9, 19);</span>
+<span class="fc" id="L183">            log.debug(&quot;NUIP extracted by position (9-19): {}&quot;, nuip);</span>
+<span class="fc" id="L184">            return nuip;</span>
+        }
+        
+        // Look for any 10-digit sequence
+<span class="fc" id="L188">        Matcher tenDigitMatcher = Pattern.compile(&quot;\\d{10}&quot;).matcher(cleaned);</span>
+<span class="fc bfc" id="L189" title="All 2 branches covered.">        if (tenDigitMatcher.find()) {</span>
+            // If there are multiple 10-digit sequences, look for the second (after internal code)
+<span class="fc" id="L191">            String first = tenDigitMatcher.group();</span>
+<span class="pc bpc" id="L192" title="1 of 2 branches missed.">            if (tenDigitMatcher.find()) {</span>
+<span class="nc" id="L193">                String second = tenDigitMatcher.group();</span>
+<span class="nc" id="L194">                log.debug(&quot;Second 10-digit sequence found: {}&quot;, second);</span>
+<span class="nc" id="L195">                return second;</span>
+            }
+            // If there's only one, check if it looks like a valid NUIP
+<span class="fc" id="L198">            log.debug(&quot;First 10-digit sequence: {}&quot;, first);</span>
+<span class="fc" id="L199">            return first;</span>
+        }
+        
+        // Fallback: look for any 8-11 digit sequence
+<span class="fc" id="L203">        Matcher matcher = Pattern.compile(&quot;\\d{8,11}&quot;).matcher(cleaned);</span>
+<span class="fc bfc" id="L204" title="All 2 branches covered.">        if (matcher.find()) {</span>
+<span class="fc" id="L205">            String number = matcher.group();</span>
+<span class="fc" id="L206">            log.debug(&quot;Number found (fallback): {}&quot;, number);</span>
+<span class="fc" id="L207">            return number;</span>
+        }
+        
+<span class="fc" id="L210">        log.warn(Constants.LOG_WARN_COULD_NOT_EXTRACT_TI_DOC_NUMBER);</span>
+<span class="fc" id="L211">        return null;</span>
+    }
+
+    /**
+     * Attempts to extract personal information from content.
+     * Only extracts data if they appear to be valid names (minimum 3 characters, look like real names).
+     */
+    private Map&lt;String, String&gt; extractPersonalInfo(String content) {
+<span class="fc" id="L219">        Map&lt;String, String&gt; data = new HashMap&lt;&gt;();</span>
+        
+        // Only attempt to extract names if content has significant length
+<span class="fc bfc" id="L222" title="All 2 branches covered.">        if (content.length() &lt; 50) {</span>
+<span class="fc" id="L223">            log.debug(&quot;Content too short to extract personal information: {} chars&quot;, content.length());</span>
+<span class="fc" id="L224">            return data;</span>
+        }
+        
+        // Extract and assign names
+<span class="fc" id="L228">        java.util.List&lt;String&gt; possibleNames = extractPossibleNames(content);</span>
+<span class="fc" id="L229">        assignNames(data, possibleNames);</span>
+        
+        // Extract gender, birth date, and blood type
+<span class="fc" id="L232">        extractBiometricData(content, data);</span>
+        
+<span class="fc" id="L234">        return data;</span>
+    }
+    
+    /**
+     * Extracts possible names from content using pattern matching.
+     */
+    private java.util.List&lt;String&gt; extractPossibleNames(String content) {
+<span class="fc" id="L241">        java.util.List&lt;String&gt; possibleNames = new java.util.ArrayList&lt;&gt;();</span>
+<span class="fc" id="L242">        Pattern namePattern = Pattern.compile(&quot;[A-ZÁÉÍÓÚÑ]{3,}&quot;);</span>
+<span class="fc" id="L243">        Matcher nameMatcher = namePattern.matcher(content);</span>
+        
+<span class="fc bfc" id="L245" title="All 2 branches covered.">        while (nameMatcher.find()) {</span>
+<span class="fc" id="L246">            String name = nameMatcher.group();</span>
+<span class="fc bfc" id="L247" title="All 2 branches covered.">            if (isLikelyName(name)) {</span>
+<span class="fc" id="L248">                possibleNames.add(name);</span>
+            }
+<span class="fc" id="L250">        }</span>
+<span class="fc" id="L251">        return possibleNames;</span>
+    }
+    
+    /**
+     * Assigns found names to the data map.
+     */
+    private void assignNames(Map&lt;String, String&gt; data, java.util.List&lt;String&gt; possibleNames) {
+<span class="fc" id="L258">        String[] fields = {</span>
+            Constants.FIELD_FIRST_SURNAME,
+            Constants.FIELD_SECOND_SURNAME,
+            Constants.FIELD_FIRST_NAME,
+            Constants.FIELD_SECOND_NAME
+        };
+        
+<span class="fc bfc" id="L265" title="All 4 branches covered.">        for (int i = 0; i &lt; fields.length &amp;&amp; i &lt; possibleNames.size(); i++) {</span>
+<span class="fc" id="L266">            data.put(fields[i], possibleNames.get(i));</span>
+        }
+<span class="fc" id="L268">    }</span>
+    
+    /**
+     * Extracts biometric data (gender, birth date, blood type) from content.
+     */
+    private void extractBiometricData(String content, Map&lt;String, String&gt; data) {
+        // Try specific pattern first: 0M20120421150010O
+<span class="fc bfc" id="L275" title="All 2 branches covered.">        if (extractFromSpecificPattern(content, data)) {</span>
+<span class="fc" id="L276">            return;</span>
+        }
+        // Fallback extraction methods
+<span class="fc" id="L279">        extractGenderFallback(content, data);</span>
+<span class="fc" id="L280">        extractBirthDateFallback(content, data);</span>
+<span class="fc" id="L281">        extractBloodTypeFallback(content, data);</span>
+<span class="fc" id="L282">    }</span>
+    
+    /**
+     * Extracts data from specific combined pattern.
+     */
+    private boolean extractFromSpecificPattern(String content, Map&lt;String, String&gt; data) {
+<span class="fc" id="L288">        Pattern specificPattern = Pattern.compile(</span>
+            &quot;\\d?([MF])((19|20)\\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\\d|3[01]))(\\d*)([ABO]B?)?([+-])?&quot;
+        );
+<span class="fc" id="L291">        Matcher matcher = specificPattern.matcher(content);</span>
+        
+<span class="fc bfc" id="L293" title="All 2 branches covered.">        if (!matcher.find()) {</span>
+<span class="fc" id="L294">            return false;</span>
+        }
+        
+<span class="fc" id="L297">        data.put(Constants.FIELD_GENDER, matcher.group(1));</span>
+<span class="fc" id="L298">        data.put(Constants.FIELD_BIRTH_DATE, matcher.group(2));</span>
+<span class="fc" id="L299">        log.debug(&quot;Specific pattern found - Gender: {}, Date: {}&quot;, matcher.group(1), matcher.group(2));</span>
+        
+<span class="fc" id="L301">        extractBloodTypeFromMatcher(data, matcher.group(7), matcher.group(8));</span>
+<span class="fc" id="L302">        return true;</span>
+    }
+    
+    /**
+     * Extracts blood type from matcher groups.
+     */
+    private void extractBloodTypeFromMatcher(Map&lt;String, String&gt; data, String bloodType, String rhSign) {
+<span class="pc bpc" id="L309" title="2 of 4 branches missed.">        if (bloodType != null &amp;&amp; !bloodType.isEmpty()) {</span>
+<span class="pc bpc" id="L310" title="1 of 2 branches missed.">            String fullBloodType = bloodType + (rhSign != null ? rhSign : Constants.RH_POSITIVE);</span>
+<span class="fc" id="L311">            data.put(Constants.FIELD_BLOOD_TYPE, fullBloodType);</span>
+<span class="fc" id="L312">            log.debug(&quot;Blood type found: {}&quot;, fullBloodType);</span>
+        }
+<span class="fc" id="L314">    }</span>
+    
+    /**
+     * Extracts gender using fallback method.
+     */
+    private void extractGenderFallback(String content, Map&lt;String, String&gt; data) {
+<span class="pc bpc" id="L320" title="1 of 4 branches missed.">        if (!content.contains(Constants.GENDER_MALE_CODE) &amp;&amp; !content.contains(Constants.GENDER_FEMALE_CODE)) {</span>
+<span class="fc" id="L321">            return;</span>
+        }
+        
+<span class="fc" id="L324">        Pattern genderPattern = Pattern.compile(&quot;(?:^|\\s|\\d)([MF])(?:\\s|\\d|$)&quot;);</span>
+<span class="fc" id="L325">        Matcher genderMatcher = genderPattern.matcher(content);</span>
+<span class="pc bpc" id="L326" title="1 of 2 branches missed.">        if (genderMatcher.find()) {</span>
+<span class="nc" id="L327">            data.put(Constants.FIELD_GENDER, genderMatcher.group(1));</span>
+        }
+<span class="fc" id="L329">    }</span>
+    
+    /**
+     * Extracts birth date using fallback method.
+     */
+    private void extractBirthDateFallback(String content, Map&lt;String, String&gt; data) {
+<span class="fc" id="L335">        Pattern datePattern = Pattern.compile(&quot;(19|20)\\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\\d|3[01])&quot;);</span>
+<span class="fc" id="L336">        Matcher dateMatcher = datePattern.matcher(content);</span>
+<span class="pc bpc" id="L337" title="1 of 2 branches missed.">        if (dateMatcher.find()) {</span>
+<span class="nc" id="L338">            data.put(Constants.FIELD_BIRTH_DATE, dateMatcher.group());</span>
+<span class="nc" id="L339">            log.debug(&quot;Birth date found: {}&quot;, dateMatcher.group());</span>
+        }
+<span class="fc" id="L341">    }</span>
+    
+    /**
+     * Extracts blood type using fallback method.
+     */
+    private void extractBloodTypeFallback(String content, Map&lt;String, String&gt; data) {
+<span class="fc" id="L347">        Pattern bloodPattern = Pattern.compile(&quot;\\d([ABO]B?)([+-])?(?:\\s|$)|([ABO]B?)([+-])&quot;);</span>
+<span class="fc" id="L348">        Matcher bloodMatcher = bloodPattern.matcher(content);</span>
+        
+<span class="fc bfc" id="L350" title="All 2 branches covered.">        if (!bloodMatcher.find()) {</span>
+<span class="fc" id="L351">            return;</span>
+        }
+        
+<span class="pc bpc" id="L354" title="1 of 2 branches missed.">        String blood = bloodMatcher.group(1) != null ? bloodMatcher.group(1) : bloodMatcher.group(3);</span>
+<span class="pc bpc" id="L355" title="1 of 2 branches missed.">        String rh = bloodMatcher.group(2) != null ? bloodMatcher.group(2) : bloodMatcher.group(4);</span>
+        
+<span class="pc bpc" id="L357" title="1 of 2 branches missed.">        if (blood != null) {</span>
+<span class="pc bpc" id="L358" title="1 of 2 branches missed.">            String fullBlood = blood + (rh != null ? rh : Constants.RH_POSITIVE);</span>
+<span class="fc" id="L359">            data.put(Constants.FIELD_BLOOD_TYPE, fullBlood);</span>
+<span class="fc" id="L360">            log.debug(&quot;Blood type found (fallback): {}&quot;, fullBlood);</span>
+        }
+<span class="fc" id="L362">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

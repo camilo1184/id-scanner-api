@@ -1,0 +1,415 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LicenciaConduccionParser.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">id-scanner-api</a> &gt; <a href="index.source.html" class="el_package">com.api.idscanner.service.parser</a> &gt; <span class="el_source">LicenciaConduccionParser.java</span></div><h1>LicenciaConduccionParser.java</h1><pre class="source lang-java linenums">package com.api.idscanner.service.parser;
+
+import com.api.idscanner.constants.Constants;
+import com.api.idscanner.dto.ColombianDocumentResponse;
+import com.api.idscanner.dto.DocumentType;
+import com.api.idscanner.exception.BarcodeProcessingException;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Parser for Colombian Driver's License (Licencia de Conducción).
+ * 
+ * Detected QR/PDF417 code structure:
+ * - Positions 0-12: Document number (with leading zeros)
+ * - Positions 13+: License categories (B1, C1, etc.)
+ * - Followed by: Surnames and names in fixed-width fields (approx 25 characters each)
+ * 
+ * Example: &quot;0000003146830B1 C1           C MUNOZ                    LOVERA                   CAMILO&quot;
+ */
+<span class="fc" id="L25">@Slf4j</span>
+@Component
+<span class="fc" id="L27">public class LicenciaConduccionParser extends BaseDocumentParser {</span>
+
+<span class="fc" id="L29">    private static final Pattern CATEGORY_PATTERN = Pattern.compile(&quot;([ABC][123])&quot;);</span>
+    
+    @Override
+    public boolean canParse(String rawContent) {
+<span class="fc bfc" id="L33" title="All 4 branches covered.">        if (rawContent == null || rawContent.length() &lt; 30) {</span>
+<span class="fc" id="L34">            return false;</span>
+        }
+        
+<span class="fc" id="L37">        log.debug(&quot;LicenciaConduccionParser.canParse evaluating: '{}'&quot;, </span>
+<span class="fc bfc" id="L38" title="All 2 branches covered.">                  rawContent.length() &gt; 60 ? rawContent.substring(0, 60) + &quot;...&quot; : rawContent);</span>
+        
+<span class="fc" id="L40">        int digitCount = countLeadingDigits(rawContent);</span>
+<span class="fc" id="L41">        log.debug(&quot;Digits at start: {}&quot;, digitCount);</span>
+        
+<span class="fc bfc" id="L43" title="All 2 branches covered.">        if (digitCount &lt; 7) {</span>
+<span class="fc" id="L44">            log.debug(&quot;Does not start with enough digits (found: {})&quot;, digitCount);</span>
+<span class="fc" id="L45">            return false;</span>
+        }
+        
+<span class="fc" id="L48">        int categoryCount = countValidCategories(rawContent.toUpperCase());</span>
+<span class="fc" id="L49">        log.debug(&quot;Categories found: {}&quot;, categoryCount);</span>
+        
+<span class="fc bfc" id="L51" title="All 2 branches covered.">        if (categoryCount &gt;= 1) {</span>
+<span class="fc" id="L52">            log.debug(&quot;Detected driver's license with {} categories&quot;, categoryCount);</span>
+<span class="fc" id="L53">            return true;</span>
+        }
+        
+<span class="fc" id="L56">        return false;</span>
+    }
+    
+    /**
+     * Counts leading digits in the content.
+     */
+    private int countLeadingDigits(String content) {
+<span class="fc" id="L63">        int digitCount = 0;</span>
+<span class="fc" id="L64">        int maxCheck = Math.min(content.length(), 20);</span>
+<span class="pc bpc" id="L65" title="1 of 2 branches missed.">        for (int i = 0; i &lt; maxCheck; i++) {</span>
+<span class="fc bfc" id="L66" title="All 2 branches covered.">            if (Character.isDigit(content.charAt(i))) {</span>
+<span class="fc" id="L67">                digitCount++;</span>
+            } else {
+                break;
+            }
+        }
+<span class="fc" id="L72">        return digitCount;</span>
+    }
+    
+    /**
+     * Counts valid license categories found in content.
+     */
+    private int countValidCategories(String upperContent) {
+<span class="fc" id="L79">        int categoryCount = 0;</span>
+<span class="fc bfc" id="L80" title="All 2 branches covered.">        for (String cat : Constants.getValidLicenseCategories()) {</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">            if (isValidCategoryMatch(upperContent, cat)) {</span>
+<span class="fc" id="L82">                categoryCount++;</span>
+<span class="fc" id="L83">                log.debug(&quot;Category {} found&quot;, cat);</span>
+            }
+        }
+<span class="fc" id="L86">        return categoryCount;</span>
+    }
+    
+    /**
+     * Checks if a category is validly matched in content.
+     */
+    private boolean isValidCategoryMatch(String upperContent, String category) {
+<span class="fc" id="L93">        int idx = upperContent.indexOf(category);</span>
+<span class="fc bfc" id="L94" title="All 2 branches covered.">        if (idx &lt; 0) {</span>
+<span class="fc" id="L95">            return false;</span>
+        }
+<span class="fc" id="L97">        int afterIdx = idx + 2;</span>
+<span class="pc bpc" id="L98" title="2 of 4 branches missed.">        return afterIdx &gt;= upperContent.length() || !Character.isDigit(upperContent.charAt(afterIdx));</span>
+    }
+
+    @Override
+    public ColombianDocumentResponse parse(String rawContent) {
+<span class="fc" id="L103">        log.info(&quot;Parsing Driver's License. Length: {}&quot;, rawContent.length());</span>
+<span class="fc bfc" id="L104" title="All 2 branches covered.">        log.debug(&quot;Raw content: {}&quot;, rawContent.length() &gt; 100 ? rawContent.substring(0, 100) + &quot;...&quot; : rawContent);</span>
+        
+        try {
+<span class="fc" id="L107">            Map&lt;String, Object&gt; additionalData = new HashMap&lt;&gt;();</span>
+            
+            // Extract document number (first digits)
+<span class="fc" id="L110">            String documentNumber = extractDocumentNumber(rawContent);</span>
+<span class="fc" id="L111">            log.debug(&quot;Document number extracted: {}&quot;, documentNumber);</span>
+            
+            // Extract categories
+<span class="fc" id="L114">            String categories = extractCategories(rawContent);</span>
+<span class="fc" id="L115">            log.debug(&quot;Categories extracted: {}&quot;, categories);</span>
+            
+            // Extract names - search after categories
+<span class="fc" id="L118">            Map&lt;String, String&gt; nameData = extractNames(rawContent);</span>
+<span class="fc" id="L119">            String firstSurname = nameData.get(Constants.FIELD_FIRST_SURNAME);</span>
+<span class="fc" id="L120">            String secondSurname = nameData.get(Constants.FIELD_SECOND_SURNAME);</span>
+<span class="fc" id="L121">            String firstName = nameData.get(Constants.FIELD_FIRST_NAME);</span>
+<span class="fc" id="L122">            String secondName = nameData.get(Constants.FIELD_SECOND_NAME);</span>
+            
+<span class="fc" id="L124">            log.debug(&quot;Names extracted - Surname1: {}, Surname2: {}, Name1: {}, Name2: {}&quot;,</span>
+                     firstSurname, secondSurname, firstName, secondName);
+            
+            // Build full name
+<span class="fc" id="L128">            String fullName = buildFullName(firstName, secondName, firstSurname, secondSurname);</span>
+            
+            // License information
+<span class="fc" id="L131">            ColombianDocumentResponse.LicenseInfo licenseInfo = ColombianDocumentResponse.LicenseInfo.builder()</span>
+<span class="fc" id="L132">                .category(categories)</span>
+<span class="fc" id="L133">                .serviceType(extractServiceType(rawContent))</span>
+<span class="fc" id="L134">                .build();</span>
+            
+<span class="fc" id="L136">            additionalData.put(Constants.FIELD_RAW_CATEGORIES, categories);</span>
+            
+<span class="fc" id="L138">            return ColombianDocumentResponse.builder()</span>
+<span class="fc" id="L139">                .documentType(DocumentType.LICENCIA_CONDUCCION)</span>
+<span class="fc" id="L140">                .documentTypeDescription(DocumentType.LICENCIA_CONDUCCION.getDescription())</span>
+<span class="fc" id="L141">                .documentNumber(documentNumber)</span>
+<span class="fc" id="L142">                .firstName(firstName)</span>
+<span class="fc" id="L143">                .secondName(secondName)</span>
+<span class="fc" id="L144">                .firstSurname(firstSurname)</span>
+<span class="fc" id="L145">                .secondSurname(secondSurname)</span>
+<span class="fc" id="L146">                .fullName(fullName)</span>
+<span class="fc" id="L147">                .licenseInfo(licenseInfo)</span>
+<span class="fc" id="L148">                .additionalData(additionalData)</span>
+<span class="fc" id="L149">                .build();</span>
+                
+<span class="nc" id="L151">        } catch (Exception e) {</span>
+<span class="nc" id="L152">            log.error(Constants.LOG_ERROR_PARSING_DRIVERS_LICENSE, e.getMessage());</span>
+<span class="nc" id="L153">            throw new BarcodeProcessingException(Constants.ERROR_PARSING_DRIVERS_LICENSE + e.getMessage(), e);</span>
+        }
+    }
+
+    @Override
+    public DocumentType getDocumentType() {
+<span class="fc" id="L159">        return DocumentType.LICENCIA_CONDUCCION;</span>
+    }
+
+    @Override
+    public int getPriority() {
+<span class="fc" id="L164">        return 80;</span>
+    }
+
+    /**
+     * Extracts the document number from the license.
+     * The number is at the start and may have leading zeros.
+     */
+    private String extractDocumentNumber(String rawContent) {
+        // Document number is at the start, extract consecutive digits
+<span class="fc" id="L173">        Matcher matcher = Pattern.compile(&quot;^(\\d+)&quot;).matcher(rawContent);</span>
+<span class="fc bfc" id="L174" title="All 2 branches covered.">        if (matcher.find()) {</span>
+<span class="fc" id="L175">            String number = matcher.group(1);</span>
+            // Remove leading zeros but keep the complete number
+<span class="fc" id="L177">            return number.replaceFirst(Constants.REGEX_LEADING_ZEROS, Constants.EMPTY_STRING);</span>
+        }
+<span class="fc" id="L179">        return null;</span>
+    }
+
+    /**
+     * Extracts license categories.
+     */
+    private String extractCategories(String rawContent) {
+<span class="fc" id="L186">        StringBuilder categories = new StringBuilder();</span>
+<span class="fc" id="L187">        Matcher matcher = CATEGORY_PATTERN.matcher(rawContent.toUpperCase());</span>
+        
+<span class="fc bfc" id="L189" title="All 2 branches covered.">        while (matcher.find()) {</span>
+<span class="fc bfc" id="L190" title="All 2 branches covered.">            if (!categories.isEmpty()) {</span>
+<span class="fc" id="L191">                categories.append(&quot;, &quot;);</span>
+            }
+<span class="fc" id="L193">            categories.append(matcher.group(1));</span>
+        }
+        
+<span class="fc bfc" id="L196" title="All 2 branches covered.">        return !categories.isEmpty() ? categories.toString() : null;</span>
+    }
+
+    /**
+     * Extracts names and surnames from content.
+     * 
+     * Detected rawContent structure for license:
+     * - Positions 0-12: Document number (13 digits with leading zeros)
+     * - Positions 13-15: Category 1 (e.g.: &quot;B1 &quot;)
+     * - Positions 16-28: Category 2 and spaces (e.g.: &quot;C1           &quot;)
+     * - Position 29: Indicator (e.g.: &quot;C&quot;)
+     * - Positions 30+: Names in ~25 character fields each
+     *   - Field 1: First Surname
+     *   - Field 2: Second Surname  
+     *   - Field 3: First Name
+     *   - Field 4: Second Name (optional)
+     */
+    private Map&lt;String, String&gt; extractNames(String rawContent) {
+<span class="fc" id="L214">        Map&lt;String, String&gt; names = new HashMap&lt;&gt;();</span>
+        
+<span class="fc" id="L216">        log.debug(&quot;Extracting names from license. Raw length: {}&quot;, rawContent.length());</span>
+        
+        // Strategy 1: Try to extract by fixed positions if content is long enough
+<span class="fc bfc" id="L219" title="All 2 branches covered.">        if (rawContent.length() &gt;= 80) {</span>
+<span class="fc" id="L220">            names = extractNamesByPosition(rawContent);</span>
+        }
+        
+        // Strategy 2 (fallback): Look for words that look like names
+<span class="fc bfc" id="L224" title="All 2 branches covered.">        if (names.isEmpty()) {</span>
+<span class="fc" id="L225">            names = extractNamesByPattern(rawContent);</span>
+        }
+        
+<span class="fc" id="L228">        log.debug(&quot;Names extracted: {}&quot;, names);</span>
+<span class="fc" id="L229">        return names;</span>
+    }
+    
+    /**
+     * Extracts names by fixed field positions.
+     */
+    private Map&lt;String, String&gt; extractNamesByPosition(String rawContent) {
+<span class="fc" id="L236">        Map&lt;String, String&gt; names = new HashMap&lt;&gt;();</span>
+        
+<span class="fc" id="L238">        int nameStartPos = findNameStartPosition(rawContent);</span>
+<span class="fc" id="L239">        log.debug(&quot;Name start position: {}&quot;, nameStartPos);</span>
+        
+<span class="pc bpc" id="L241" title="2 of 4 branches missed.">        if (nameStartPos &lt;= 0 || nameStartPos &gt;= rawContent.length() - 20) {</span>
+<span class="nc" id="L242">            return names;</span>
+        }
+        
+<span class="fc" id="L245">        String nameSection = rawContent.substring(nameStartPos);</span>
+<span class="pc bpc" id="L246" title="1 of 2 branches missed.">        log.debug(&quot;Name section: '{}'&quot;, nameSection.length() &gt; 100 ? nameSection.substring(0, 100) + &quot;...&quot; : nameSection);</span>
+        
+<span class="fc" id="L248">        int fieldWidth = 25;</span>
+<span class="fc" id="L249">        extractFieldIfPresent(names, nameSection, 0, fieldWidth, Constants.FIELD_FIRST_SURNAME);</span>
+<span class="fc" id="L250">        extractFieldIfPresent(names, nameSection, fieldWidth, fieldWidth, Constants.FIELD_SECOND_SURNAME);</span>
+<span class="fc" id="L251">        extractFieldIfPresent(names, nameSection, fieldWidth * 2, fieldWidth, Constants.FIELD_FIRST_NAME);</span>
+<span class="fc" id="L252">        extractFieldIfPresent(names, nameSection, fieldWidth * 3, fieldWidth, Constants.FIELD_SECOND_NAME);</span>
+        
+<span class="fc" id="L254">        return names;</span>
+    }
+    
+    /**
+     * Extracts a field if present and puts it in the map.
+     */
+    private void extractFieldIfPresent(Map&lt;String, String&gt; names, String section, int start, int width, String fieldKey) {
+<span class="fc bfc" id="L261" title="All 2 branches covered.">        if (section.length() &gt;= start + width) {</span>
+<span class="fc" id="L262">            String field = extractField(section, start, width);</span>
+<span class="fc bfc" id="L263" title="All 2 branches covered.">            if (field != null) {</span>
+<span class="fc" id="L264">                names.put(fieldKey, field);</span>
+            }
+        }
+<span class="fc" id="L267">    }</span>
+    
+    /**
+     * Extracts names by pattern matching.
+     */
+    private Map&lt;String, String&gt; extractNamesByPattern(String rawContent) {
+<span class="fc" id="L273">        Map&lt;String, String&gt; names = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L274">        Pattern namePattern = Pattern.compile(&quot;[A-ZÁÉÍÓÚÑ]{3,}&quot;);</span>
+<span class="fc" id="L275">        Matcher matcher = namePattern.matcher(rawContent);</span>
+        
+<span class="fc" id="L277">        java.util.List&lt;String&gt; foundNames = new java.util.ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L278" title="All 2 branches covered.">        while (matcher.find()) {</span>
+<span class="fc" id="L279">            String name = cleanName(matcher.group());</span>
+<span class="pc bpc" id="L280" title="2 of 4 branches missed.">            if (!isCategory(name) &amp;&amp; isValidName(name)) {</span>
+<span class="fc" id="L281">                foundNames.add(name);</span>
+            }
+<span class="fc" id="L283">        }</span>
+        
+<span class="fc" id="L285">        log.debug(&quot;Names found (fallback): {}&quot;, foundNames);</span>
+        
+<span class="fc" id="L287">        assignFoundNames(names, foundNames);</span>
+<span class="fc" id="L288">        return names;</span>
+    }
+    
+    /**
+     * Assigns found names to the appropriate fields.
+     */
+    private void assignFoundNames(Map&lt;String, String&gt; names, java.util.List&lt;String&gt; foundNames) {
+<span class="fc bfc" id="L295" title="All 2 branches covered.">        if (!foundNames.isEmpty()) names.put(Constants.FIELD_FIRST_SURNAME, foundNames.get(0));</span>
+<span class="fc bfc" id="L296" title="All 2 branches covered.">        if (foundNames.size() &gt;= 2) names.put(Constants.FIELD_SECOND_SURNAME, foundNames.get(1));</span>
+<span class="pc bpc" id="L297" title="1 of 2 branches missed.">        if (foundNames.size() &gt;= 3) names.put(Constants.FIELD_FIRST_NAME, foundNames.get(2));</span>
+<span class="pc bpc" id="L298" title="1 of 2 branches missed.">        if (foundNames.size() &gt;= 4) names.put(Constants.FIELD_SECOND_NAME, foundNames.get(3));</span>
+<span class="fc" id="L299">    }</span>
+    
+    /**
+     * Finds the position where names start.
+     * Looks after license categories.
+     */
+    private int findNameStartPosition(String rawContent) {
+        // Look for pattern: digits + categories + indicator
+        // Indicator is usually a single letter before names
+<span class="fc" id="L308">        Matcher matcher = Pattern.compile(&quot;^\\d+[ABC][123].*?\\s([A-Z])\\s&quot;).matcher(rawContent);</span>
+<span class="fc bfc" id="L309" title="All 2 branches covered.">        if (matcher.find()) {</span>
+<span class="fc" id="L310">            return matcher.end();</span>
+        }
+        
+        // Alternative: look for sequence of spaces after categories
+<span class="fc" id="L314">        matcher = Pattern.compile(&quot;\\d+[ABC][123]\\s+[ABC][123]?\\s+[A-Z]\\s+&quot;).matcher(rawContent);</span>
+<span class="pc bpc" id="L315" title="1 of 2 branches missed.">        if (matcher.find()) {</span>
+<span class="nc" id="L316">            return matcher.end();</span>
+        }
+        
+        // Fallback: approximate position after number and categories
+        // Typically: 13 digits + categories (~17 chars) = ~30
+<span class="fc" id="L321">        return 30;</span>
+    }
+    
+    /**
+     * Extracts a fixed-width field and cleans it.
+     */
+    private String extractField(String content, int start, int width) {
+<span class="pc bpc" id="L328" title="1 of 2 branches missed.">        if (start &gt;= content.length()) return null;</span>
+        
+<span class="fc" id="L330">        int end = Math.min(start + width, content.length());</span>
+<span class="fc" id="L331">        String field = content.substring(start, end).trim();</span>
+        
+        // Clean special and poorly encoded characters
+<span class="fc" id="L334">        field = cleanName(field);</span>
+        
+        // Verify it's a valid name
+<span class="fc bfc" id="L337" title="All 2 branches covered.">        if (!isValidName(field)) {</span>
+<span class="fc" id="L338">            return null;</span>
+        }
+        
+<span class="fc" id="L341">        return field;</span>
+    }
+    
+    /**
+     * Checks if a string looks like a valid name.
+     */
+    private boolean isValidName(String name) {
+<span class="pc bpc" id="L348" title="1 of 4 branches missed.">        if (name == null || name.isEmpty()) {</span>
+<span class="fc" id="L349">            return false;</span>
+        }
+        
+        // Debe tener al menos 2 caracteres
+<span class="pc bpc" id="L353" title="1 of 2 branches missed.">        if (name.length() &lt; 2) {</span>
+<span class="nc" id="L354">            return false;</span>
+        }
+        
+        // No debe contener patrones de datos binarios/imagen (JFIF, etc.)
+<span class="fc bfc" id="L358" title="All 6 branches covered.">        if (name.contains(&quot;JFIF&quot;) || name.contains(&quot;Exif&quot;) || name.contains(&quot;PNG&quot;) || </span>
+<span class="pc bpc" id="L359" title="1 of 6 branches missed.">            name.contains(&quot;GIF&quot;) || name.contains(&quot;BMP&quot;) || name.contains(&quot;```&quot;)) {</span>
+<span class="fc" id="L360">            return false;</span>
+        }
+        
+        // No debe empezar con número
+<span class="fc bfc" id="L364" title="All 2 branches covered.">        if (Character.isDigit(name.charAt(0))) {</span>
+<span class="fc" id="L365">            return false;</span>
+        }
+        
+        // Debe contener al menos una vocal (los nombres reales tienen vocales)
+<span class="fc bfc" id="L369" title="All 2 branches covered.">        if (!name.matches(&quot;.*[AEIOUÁÉÍÓÚaeiouáéíóú].*&quot;)) {</span>
+<span class="fc" id="L370">            return false;</span>
+        }
+        
+        // No debe ser mayormente caracteres especiales o repetidos
+<span class="fc" id="L374">        long letterCount = name.chars().filter(Character::isLetter).count();</span>
+<span class="pc bpc" id="L375" title="1 of 2 branches missed.">        if (letterCount &lt; name.length() / 2) {</span>
+<span class="nc" id="L376">            return false;</span>
+        }
+        
+        // Verificar que no sea un patrón repetitivo (como ÑÑÑÑ)
+<span class="fc bfc" id="L380" title="All 2 branches covered.">        if (name.length() &gt;= 3) {</span>
+<span class="fc" id="L381">            char first = name.charAt(0);</span>
+<span class="fc bfc" id="L382" title="All 2 branches covered.">            boolean allSame = name.chars().allMatch(c -&gt; c == first);</span>
+<span class="fc bfc" id="L383" title="All 2 branches covered.">            if (allSame) {</span>
+<span class="fc" id="L384">                return false;</span>
+            }
+        }
+        
+<span class="fc" id="L388">        return true;</span>
+    }
+    
+    /**
+     * Checks if a string is a license category.
+     */
+    private boolean isCategory(String text) {
+<span class="pc bpc" id="L395" title="2 of 4 branches missed.">        if (text == null || text.length() != 2) return false;</span>
+<span class="nc bnc" id="L396" title="All 2 branches missed.">        for (String cat : Constants.getValidLicenseCategories()) {</span>
+<span class="nc bnc" id="L397" title="All 2 branches missed.">            if (cat.equalsIgnoreCase(text)) return true;</span>
+        }
+<span class="nc" id="L399">        return false;</span>
+    }
+
+    /**
+     * Extracts service type if available.
+     */
+    private String extractServiceType(String rawContent) {
+<span class="fc" id="L406">        String upper = rawContent.toUpperCase();</span>
+<span class="fc bfc" id="L407" title="All 4 branches covered.">        if (upper.contains(&quot;PUBLICO&quot;) || upper.contains(&quot;PÚBLICO&quot;)) {</span>
+<span class="fc" id="L408">            return &quot;Public Service&quot;;</span>
+<span class="fc bfc" id="L409" title="All 2 branches covered.">        } else if (upper.contains(&quot;PARTICULAR&quot;)) {</span>
+<span class="fc" id="L410">            return &quot;Private Service&quot;;</span>
+        }
+<span class="fc" id="L412">        return null;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

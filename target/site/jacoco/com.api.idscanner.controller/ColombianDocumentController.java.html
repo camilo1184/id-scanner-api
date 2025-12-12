@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ColombianDocumentController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">id-scanner-api</a> &gt; <a href="index.source.html" class="el_package">com.api.idscanner.controller</a> &gt; <span class="el_source">ColombianDocumentController.java</span></div><h1>ColombianDocumentController.java</h1><pre class="source lang-java linenums">package com.api.idscanner.controller;
+
+import com.api.idscanner.dto.BarcodeBase64Request;
+import com.api.idscanner.dto.BarcodeUrlRequest;
+import com.api.idscanner.dto.ColombianDocumentResponse;
+import com.api.idscanner.dto.DocumentType;
+import com.api.idscanner.service.ColombianDocumentService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+
+
+/**
+ * Controlador REST para extracción de información de documentos colombianos.
+ * Soporta múltiples tipos: Cédula de Ciudadanía, Cédula de Extranjería,
+ * Licencia de Conducción, Tarjeta de Identidad, etc.
+ */
+@RestController
+@RequestMapping(&quot;/v1/colombian-document&quot;)
+<span class="fc" id="L31">@RequiredArgsConstructor</span>
+@Tag(name = &quot;Colombian Documents&quot;, description = &quot;API para extracción de información de documentos colombianos desde códigos PDF417&quot;)
+public class ColombianDocumentController {
+
+    private final ColombianDocumentService colombianDocumentService;
+
+    @Operation(
+        summary = &quot;Extraer información de documento desde imagen&quot;,
+        description = &quot;Sube una imagen del código PDF417 de un documento colombiano y extrae toda la información. &quot; +
+                     &quot;Detecta automáticamente el tipo de documento: Cédula de Ciudadanía, Cédula de Extranjería, &quot; +
+                     &quot;Licencia de Conducción, Tarjeta de Identidad, etc.&quot;
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Información extraída exitosamente&quot;),
+        @ApiResponse(responseCode = &quot;400&quot;, description = &quot;Imagen inválida o documento no reconocido&quot;),
+        @ApiResponse(responseCode = &quot;415&quot;, description = &quot;Tipo de archivo no soportado&quot;)
+    })
+    @PostMapping(value = &quot;/extract/image&quot;, consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity&lt;ColombianDocumentResponse&gt; extractFromImage(
+            @RequestParam(&quot;file&quot;) MultipartFile file) {
+        
+<span class="fc bfc" id="L52" title="All 2 branches covered.">        if (file.isEmpty()) {</span>
+<span class="fc" id="L53">            throw new IllegalArgumentException(&quot;El archivo no puede estar vacío&quot;);</span>
+        }
+        
+<span class="fc" id="L56">        String contentType = file.getContentType();</span>
+<span class="pc bpc" id="L57" title="1 of 4 branches missed.">        if (contentType == null || !contentType.startsWith(&quot;image/&quot;)) {</span>
+<span class="fc" id="L58">            throw new IllegalArgumentException(&quot;Solo se permiten archivos de imagen&quot;);</span>
+        }
+        
+<span class="fc" id="L61">        ColombianDocumentResponse response = colombianDocumentService.extractFromImage(file);</span>
+<span class="fc" id="L62">        return ResponseEntity.ok(response);</span>
+    }
+
+    @Operation(
+        summary = &quot;Extraer información de documento desde URL&quot;,
+        description = &quot;Proporciona la URL de una imagen con el código PDF417 de un documento colombiano&quot;
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Información extraída exitosamente&quot;),
+        @ApiResponse(responseCode = &quot;400&quot;, description = &quot;URL inválida o documento no reconocido&quot;)
+    })
+    @PostMapping(&quot;/extract/url&quot;)
+    public ResponseEntity&lt;ColombianDocumentResponse&gt; extractFromUrl(
+            @Valid @RequestBody BarcodeUrlRequest request) {
+        
+<span class="fc" id="L77">        ColombianDocumentResponse response = colombianDocumentService.extractFromUrl(request.imageUrl());</span>
+<span class="fc" id="L78">        return ResponseEntity.ok(response);</span>
+    }
+
+    @Operation(
+        summary = &quot;Extraer información de documento desde Base64&quot;,
+        description = &quot;Proporciona una imagen en Base64 del código PDF417 de un documento colombiano&quot;
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Información extraída exitosamente&quot;),
+        @ApiResponse(responseCode = &quot;400&quot;, description = &quot;Base64 inválido o documento no reconocido&quot;)
+    })
+    @PostMapping(&quot;/extract/base64&quot;)
+    public ResponseEntity&lt;ColombianDocumentResponse&gt; extractFromBase64(
+            @Valid @RequestBody BarcodeBase64Request request) {
+        
+<span class="fc" id="L93">        ColombianDocumentResponse response = colombianDocumentService.extractFromBase64(request.base64Image());</span>
+<span class="fc" id="L94">        return ResponseEntity.ok(response);</span>
+    }
+
+    @Operation(
+        summary = &quot;Parsear contenido crudo de documento&quot;,
+        description = &quot;Recibe el contenido crudo (rawContent) del PDF417 y extrae la información estructurada. &quot; +
+                     &quot;Detecta automáticamente el tipo de documento.&quot;
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Información extraída exitosamente&quot;),
+        @ApiResponse(responseCode = &quot;400&quot;, description = &quot;Contenido inválido o documento no reconocido&quot;)
+    })
+    @PostMapping(&quot;/parse&quot;)
+    public ResponseEntity&lt;ColombianDocumentResponse&gt; parseRawContent(
+            @RequestBody RawContentRequest request) {
+        
+<span class="fc bfc" id="L110" title="All 4 branches covered.">        if (request.rawContent() == null || request.rawContent().isEmpty()) {</span>
+<span class="fc" id="L111">            throw new IllegalArgumentException(&quot;El contenido no puede estar vacío&quot;);</span>
+        }
+        
+<span class="fc" id="L114">        ColombianDocumentResponse response = colombianDocumentService.parseRawContent(request.rawContent());</span>
+<span class="fc" id="L115">        return ResponseEntity.ok(response);</span>
+    }
+
+    @Operation(
+        summary = &quot;Obtener tipos de documentos soportados&quot;,
+        description = &quot;Devuelve la lista de todos los tipos de documentos colombianos soportados por el API&quot;
+    )
+    @GetMapping(&quot;/types&quot;)
+    public ResponseEntity&lt;Map&lt;String, Object&gt;&gt; getSupportedDocumentTypes() {
+<span class="fc" id="L124">        List&lt;Map&lt;String, String&gt;&gt; types = Arrays.stream(DocumentType.values())</span>
+<span class="fc bfc" id="L125" title="All 2 branches covered.">            .filter(t -&gt; t != DocumentType.UNKNOWN)</span>
+<span class="fc" id="L126">            .map(t -&gt; Map.of(</span>
+<span class="fc" id="L127">                &quot;code&quot;, t.getCode(),</span>
+<span class="fc" id="L128">                &quot;name&quot;, t.name(),</span>
+<span class="fc" id="L129">                &quot;description&quot;, t.getDescription()</span>
+            ))
+<span class="fc" id="L131">            .toList();</span>
+        
+<span class="fc" id="L133">        return ResponseEntity.ok(Map.of(</span>
+            &quot;supportedDocuments&quot;, types,
+<span class="fc" id="L135">            &quot;totalSupported&quot;, types.size(),</span>
+            &quot;barcodeFormat&quot;, &quot;PDF417&quot;,
+            &quot;note&quot;, &quot;El sistema detecta automáticamente el tipo de documento basándose en el contenido del código de barras&quot;
+        ));
+    }
+
+    /**
+     * Request para parsear contenido crudo.
+     */
+<span class="fc" id="L144">    public record RawContentRequest(String rawContent) {}</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

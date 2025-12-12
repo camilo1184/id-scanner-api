@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CedulaCiudadaniaParser.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">id-scanner-api</a> &gt; <a href="index.source.html" class="el_package">com.api.idscanner.service.parser</a> &gt; <span class="el_source">CedulaCiudadaniaParser.java</span></div><h1>CedulaCiudadaniaParser.java</h1><pre class="source lang-java linenums">package com.api.idscanner.service.parser;
+
+import com.api.idscanner.constants.Constants;
+import com.api.idscanner.dto.ColombianDocumentResponse;
+import com.api.idscanner.dto.DocumentType;
+import com.api.idscanner.exception.BarcodeProcessingException;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Parser for Colombian Citizenship ID (Cédula de Ciudadanía).
+ * 
+ * PDF417 structure (based on real data analysis):
+ * 
+ * Example: 020316104302A         021074178292      157821120003146830MUNOZ                  LOVERA                 CAMILO                 ERNESTO                0M19810317015001O+ 2
+ * 
+ * Identified positions:
+ * - 0-6: Expedition date (DDMMYY) -&gt; &quot;020316&quot; = 02/03/2016
+ * - 6-10: Expedition place code -&gt; &quot;1043&quot;
+ * - 10-12: Document type -&gt; &quot;02&quot; = Citizenship ID
+ * - 12-48: NIT and complementary data
+ * - 48-58: ID number (10 digits, with leading zeros)
+ * - 58-81: First surname (23 characters)
+ * - 81-104: Second surname (23 characters)  
+ * - 104-127: First name (23 characters)
+ * - 127-150: Second name (23 characters)
+ * - 150-151: Additional code
+ * - 151-152: Gender (M/F)
+ * - 152-160: Birth date (YYYYMMDD)
+ * - 160-166: Birth place code
+ * - 166+: Blood type (RH)
+ */
+<span class="fc" id="L37">@Slf4j</span>
+@Component
+<span class="fc" id="L39">public class CedulaCiudadaniaParser extends BaseDocumentParser {</span>
+    
+    // Minimum length for a valid citizenship ID
+    private static final int MIN_LENGTH = 160;
+    
+    @Override
+    public boolean canParse(String rawContent) {
+<span class="fc bfc" id="L46" title="All 4 branches covered.">        if (rawContent == null || rawContent.length() &lt; MIN_LENGTH) {</span>
+<span class="fc" id="L47">            return false;</span>
+        }
+        
+        // Verify typical Colombian citizenship ID patterns
+        // Content must have date structure at start and names at specific positions
+        try {
+            // Verify that name positions contain alphabetic characters
+<span class="fc" id="L54">            String possibleSurname = rawContent.substring(58, Math.min(81, rawContent.length())).trim();</span>
+<span class="fc" id="L55">            String possibleName = rawContent.substring(104, Math.min(127, rawContent.length())).trim();</span>
+            
+            // Names must contain at least some letters
+<span class="fc bfc" id="L58" title="All 2 branches covered.">            boolean hasNames = possibleSurname.matches(&quot;.*[A-ZÁÉÍÓÚÑ]+.*&quot;) &amp;&amp;</span>
+<span class="pc bpc" id="L59" title="1 of 2 branches missed.">                              possibleName.matches(&quot;.*[A-ZÁÉÍÓÚÑ]+.*&quot;);</span>
+            
+            // Verify birth date format at position 152-160
+<span class="fc" id="L62">            String birthDateStr = rawContent.substring(152, Math.min(160, rawContent.length()));</span>
+<span class="fc" id="L63">            boolean validBirthDate = birthDateStr.matches(&quot;\\d{8}&quot;);</span>
+            
+<span class="fc bfc" id="L65" title="All 4 branches covered.">            return hasNames &amp;&amp; validBirthDate;</span>
+<span class="nc" id="L66">        } catch (Exception e) {</span>
+<span class="nc" id="L67">            return false;</span>
+        }
+    }
+
+    @Override
+    public ColombianDocumentResponse parse(String rawContent) {
+<span class="fc" id="L73">        log.info(&quot;Parsing Citizenship ID. Length: {}&quot;, rawContent.length());</span>
+        
+        try {
+            // Extract all fields
+<span class="fc" id="L77">            String expeditionDateStr = extractAndTrim(rawContent, 0, 6);</span>
+<span class="fc" id="L78">            String expeditionPlaceCode = extractAndTrim(rawContent, 6, 10);</span>
+<span class="fc" id="L79">            String documentNumber = extractDocumentNumber(rawContent, 48, 58);</span>
+<span class="fc" id="L80">            String firstSurname = extractAndTrim(rawContent, 58, 81);</span>
+<span class="fc" id="L81">            String secondSurname = extractAndTrim(rawContent, 81, 104);</span>
+<span class="fc" id="L82">            String firstName = extractAndTrim(rawContent, 104, 127);</span>
+<span class="fc" id="L83">            String secondName = extractAndTrim(rawContent, 127, 150);</span>
+<span class="fc" id="L84">            String genderCode = extractAndTrim(rawContent, 151, 152);</span>
+<span class="fc" id="L85">            String birthDateStr = extractAndTrim(rawContent, 152, 160);</span>
+<span class="fc" id="L86">            String birthPlaceCode = extractAndTrim(rawContent, 160, 166);</span>
+<span class="fc" id="L87">            String bloodType = extractBloodType(rawContent, 166);</span>
+            
+            // Parse dates
+<span class="fc" id="L90">            LocalDate expeditionDate = parseDate(expeditionDateStr, DATE_FORMAT_DDMMYY);</span>
+<span class="fc" id="L91">            LocalDate birthDate = parseDate(birthDateStr, Constants.DATE_FORMAT_YYYYMMDD);</span>
+            
+            // Build full name
+<span class="fc" id="L94">            String fullName = buildFullName(firstName, secondName, firstSurname, secondSurname);</span>
+            
+            // Additional data
+<span class="fc" id="L97">            Map&lt;String, Object&gt; additionalData = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L98">            String complementaryData = extractAndTrim(rawContent, 10, 48);</span>
+<span class="pc bpc" id="L99" title="1 of 2 branches missed.">            if (!complementaryData.isEmpty()) {</span>
+<span class="fc" id="L100">                additionalData.put(&quot;nit&quot;, complementaryData);</span>
+            }
+<span class="fc" id="L102">            additionalData.put(&quot;verificationCode&quot;, expeditionDateStr + expeditionPlaceCode);</span>
+            
+<span class="fc" id="L104">            return ColombianDocumentResponse.builder()</span>
+<span class="fc" id="L105">                .documentType(DocumentType.CEDULA_CIUDADANIA)</span>
+<span class="fc" id="L106">                .documentTypeDescription(DocumentType.CEDULA_CIUDADANIA.getDescription())</span>
+<span class="fc" id="L107">                .documentNumber(documentNumber)</span>
+<span class="fc" id="L108">                .firstName(firstName)</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">                .secondName(secondName.isEmpty() ? null : secondName)</span>
+<span class="fc" id="L110">                .firstSurname(firstSurname)</span>
+<span class="fc bfc" id="L111" title="All 2 branches covered.">                .secondSurname(secondSurname.isEmpty() ? null : secondSurname)</span>
+<span class="fc" id="L112">                .fullName(fullName)</span>
+<span class="fc" id="L113">                .gender(genderCode)</span>
+<span class="fc" id="L114">                .genderDescription(parseGender(genderCode))</span>
+<span class="fc" id="L115">                .birthDate(birthDate)</span>
+<span class="fc" id="L116">                .birthPlace(birthPlaceCode)</span>
+<span class="fc" id="L117">                .bloodType(bloodType)</span>
+<span class="fc" id="L118">                .expeditionDate(expeditionDate)</span>
+<span class="fc" id="L119">                .expeditionPlace(expeditionPlaceCode)</span>
+<span class="fc" id="L120">                .nationality(&quot;Colombian&quot;)</span>
+<span class="fc" id="L121">                .additionalData(additionalData)</span>
+<span class="fc" id="L122">                .build();</span>
+                
+<span class="nc" id="L124">        } catch (Exception e) {</span>
+<span class="nc" id="L125">            log.error(Constants.LOG_ERROR_PARSING_CITIZENSHIP_ID, e.getMessage());</span>
+<span class="nc" id="L126">            throw new BarcodeProcessingException(Constants.ERROR_PARSING_CITIZENSHIP_ID + e.getMessage(), e);</span>
+        }
+    }
+
+    @Override
+    public DocumentType getDocumentType() {
+<span class="fc" id="L132">        return DocumentType.CEDULA_CIUDADANIA;</span>
+    }
+
+    @Override
+    public int getPriority() {
+<span class="fc" id="L137">        return 100; // High priority</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

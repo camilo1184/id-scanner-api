@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BarcodeGenerateRequest.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">id-scanner-api</a> &gt; <a href="index.source.html" class="el_package">com.api.idscanner.dto</a> &gt; <span class="el_source">BarcodeGenerateRequest.java</span></div><h1>BarcodeGenerateRequest.java</h1><pre class="source lang-java linenums">package com.api.idscanner.dto;
+
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import lombok.Data;
+
+/**
+ * Request to generate a barcode.
+ */
+<span class="pc bpc" id="L11" title="16 of 46 branches missed.">@Data</span>
+public class BarcodeGenerateRequest {
+    
+    @NotBlank(message = &quot;Content cannot be empty&quot;)
+<span class="fc" id="L15">    private String content;</span>
+    
+<span class="fc" id="L17">    private BarcodeType barcodeType = BarcodeType.CODE_128;</span>
+    
+<span class="fc" id="L19">    @Min(value = 100, message = &quot;Minimum width is 100px&quot;)</span>
+    @Max(value = 600, message = &quot;Maximum width is 600px&quot;)
+<span class="fc" id="L21">    private Integer width = 300;</span>
+    
+<span class="fc" id="L23">    @Min(value = 50, message = &quot;Minimum height is 50px&quot;)</span>
+    @Max(value = 300, message = &quot;Maximum height is 300px&quot;)
+<span class="fc" id="L25">    private Integer height = 100;</span>
+    
+<span class="fc" id="L27">    @Min(value = 0, message = &quot;Minimum margin is 0&quot;)</span>
+    @Max(value = 10, message = &quot;Maximum margin is 10&quot;)
+<span class="fc" id="L29">    private Integer margin = 2;</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

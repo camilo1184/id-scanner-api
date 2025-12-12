@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DocumentParser.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">id-scanner-api</a> &gt; <a href="index.source.html" class="el_package">com.api.idscanner.service.parser</a> &gt; <span class="el_source">DocumentParser.java</span></div><h1>DocumentParser.java</h1><pre class="source lang-java linenums">package com.api.idscanner.service.parser;
+
+import com.api.idscanner.dto.ColombianDocumentResponse;
+import com.api.idscanner.dto.DocumentType;
+
+/**
+ * Interface for Colombian document parsers.
+ * Each document type has its own parser.
+ */
+public interface DocumentParser {
+    
+    /**
+     * Checks if this parser can handle the given content.
+     * 
+     * @param rawContent Raw barcode content
+     * @return true if this parser can process the content
+     */
+    boolean canParse(String rawContent);
+    
+    /**
+     * Parses the content and extracts document information.
+     * 
+     * @param rawContent Raw barcode content
+     * @return Response with extracted information
+     */
+    ColombianDocumentResponse parse(String rawContent);
+    
+    /**
+     * Gets the document type handled by this parser.
+     * 
+     * @return Document type
+     */
+    DocumentType getDocumentType();
+    
+    /**
+     * Gets the parser priority (higher = more priority).
+     * Useful when multiple parsers can handle the same content.
+     * 
+     * @return Parser priority
+     */
+    default int getPriority() {
+<span class="nc" id="L42">        return 0;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

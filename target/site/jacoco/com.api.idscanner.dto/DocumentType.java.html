@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DocumentType.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">id-scanner-api</a> &gt; <a href="index.source.html" class="el_package">com.api.idscanner.dto</a> &gt; <span class="el_source">DocumentType.java</span></div><h1>DocumentType.java</h1><pre class="source lang-java linenums">package com.api.idscanner.dto;
+
+/**
+ * Tipos de documentos colombianos soportados.
+ */
+<span class="fc" id="L6">public enum DocumentType {</span>
+    
+<span class="fc" id="L8">    CEDULA_CIUDADANIA(&quot;CC&quot;, &quot;Cédula de Ciudadanía&quot;),</span>
+<span class="fc" id="L9">    CEDULA_EXTRANJERIA(&quot;CE&quot;, &quot;Cédula de Extranjería&quot;),</span>
+<span class="fc" id="L10">    TARJETA_IDENTIDAD(&quot;TI&quot;, &quot;Tarjeta de Identidad&quot;),</span>
+<span class="fc" id="L11">    PASAPORTE(&quot;PA&quot;, &quot;Pasaporte&quot;),</span>
+<span class="fc" id="L12">    REGISTRO_CIVIL(&quot;RC&quot;, &quot;Registro Civil&quot;),</span>
+<span class="fc" id="L13">    NIT(&quot;NIT&quot;, &quot;Número de Identificación Tributaria&quot;),</span>
+<span class="fc" id="L14">    LICENCIA_CONDUCCION(&quot;LIC&quot;, &quot;Licencia de Conducción&quot;),</span>
+<span class="fc" id="L15">    TARJETA_PROFESIONAL(&quot;TP&quot;, &quot;Tarjeta Profesional&quot;),</span>
+<span class="fc" id="L16">    CARNET_DIPLOMATICO(&quot;CD&quot;, &quot;Carnet Diplomático&quot;),</span>
+<span class="fc" id="L17">    SALVOCONDUCTO(&quot;SC&quot;, &quot;Salvoconducto&quot;),</span>
+<span class="fc" id="L18">    PERMISO_ESPECIAL(&quot;PEP&quot;, &quot;Permiso Especial de Permanencia&quot;),</span>
+<span class="fc" id="L19">    UNKNOWN(&quot;UNK&quot;, &quot;Documento no identificado&quot;);</span>
+    
+    private final String code;
+    private final String description;
+    
+<span class="fc" id="L24">    DocumentType(String code, String description) {</span>
+<span class="fc" id="L25">        this.code = code;</span>
+<span class="fc" id="L26">        this.description = description;</span>
+<span class="fc" id="L27">    }</span>
+    
+    public String getCode() {
+<span class="fc" id="L30">        return code;</span>
+    }
+    
+    public String getDescription() {
+<span class="fc" id="L34">        return description;</span>
+    }
+    
+    /**
+     * Obtiene el tipo de documento por código.
+     */
+    public static DocumentType fromCode(String code) {
+<span class="fc bfc" id="L41" title="All 2 branches covered.">        for (DocumentType type : values()) {</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">            if (type.code.equalsIgnoreCase(code)) {</span>
+<span class="fc" id="L43">                return type;</span>
+            }
+        }
+<span class="fc" id="L46">        return UNKNOWN;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,0 +1,1036 @@
+{
+	"info": {
+		"_postman_id": "barcode-reader-api-collection",
+		"name": "ID Scanner API",
+		"description": "API para lectura y generación de códigos de barras\n\n**Base URL:** http://localhost:8082/api\n\n**Formatos soportados:**\n- 1D: EAN-13, EAN-8, UPC-A, UPC-E, Code 39, Code 93, Code 128, Codabar, ITF\n- 2D: PDF417, Data Matrix, Aztec\n\n**Funcionalidades especiales:**\n- Extracción de información de Documentos Colombianos (PDF417)\n  - Cédula de Ciudadanía\n  - Cédula de Extranjería\n  - Licencia de Conducción\n  - Y más...",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:8082/api",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "Barcode Reading",
+			"description": "Endpoints para leer códigos de barras desde diferentes fuentes",
+			"item": [
+				{
+					"name": "Leer código de barras desde Imagen",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "file",
+									"description": "Archivo de imagen con código de barras (PNG, JPG, GIF, BMP)",
+									"type": "file",
+									"src": []
+								}
+							]
+						},
+						"url": {
+							"raw": "{{baseUrl}}/v1/barcode/read/image",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"barcode",
+								"read",
+								"image"
+							]
+						},
+						"description": "Sube una imagen con un código de barras y extrae su contenido.\n\n**Formatos de imagen soportados:** PNG, JPG, JPEG, GIF, BMP\n\n**Tamaño máximo:** 10MB"
+					},
+					"response": [
+						{
+							"name": "Código de barras decodificado exitosamente",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "file",
+											"type": "file",
+											"src": "barcode-sample.png"
+										}
+									]
+								},
+								"url": {
+									"raw": "{{baseUrl}}/v1/barcode/read/image",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"barcode",
+										"read",
+										"image"
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"body": "{\n    \"rawContent\": \"5901234123457\",\n    \"barcodeType\": \"EAN_13\",\n    \"barcodeFormat\": \"EAN_13\",\n    \"parsedContent\": {\n        \"value\": \"5901234123457\",\n        \"type\": \"EAN-13 (European Article Number)\",\n        \"country\": \"Poland\",\n        \"manufacturer\": \"0123\",\n        \"product\": \"41234\",\n        \"checkDigit\": \"7\"\n    },\n    \"timestamp\": \"2025-11-27T14:30:00\",\n    \"metadata\": {\n        \"numBits\": 95\n    }\n}"
+						}
+					]
+				},
+				{
+					"name": "Leer código de barras desde URL",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"imageUrl\": \"https://barcode.tec-it.com/barcode.ashx?data=5901234123457&code=EAN13\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/v1/barcode/read/url",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"barcode",
+								"read",
+								"url"
+							]
+						},
+						"description": "Proporciona la URL de una imagen con código de barras para extraer su contenido.\n\n**Campo requerido:** imageUrl"
+					},
+					"response": []
+				},
+				{
+					"name": "Leer código de barras desde Base64",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"base64Image\": \"iVBORw0KGgoAAAANSUhEUgAAASwAAABkCAYAAAA...\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/v1/barcode/read/base64",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"barcode",
+								"read",
+								"base64"
+							]
+						},
+						"description": "Proporciona una imagen en formato Base64 con código de barras para extraer su contenido.\n\n**Campo requerido:** base64Image"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Barcode Generation",
+			"description": "Endpoints para generar códigos de barras",
+			"item": [
+				{
+					"name": "Generar código de barras (JSON Response)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"content\": \"ABC-12345\",\n    \"barcodeType\": \"CODE_128\",\n    \"width\": 300,\n    \"height\": 100,\n    \"margin\": 2\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/v1/barcode/generate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"barcode",
+								"generate"
+							]
+						},
+						"description": "Genera un código de barras con el contenido y formato especificado.\n\n**Campos:**\n- content (requerido): Contenido del código de barras\n- barcodeType (opcional): Tipo de código (default: CODE_128)\n- width (opcional): Ancho en píxeles (100-600, default: 300)\n- height (opcional): Alto en píxeles (50-300, default: 100)\n- margin (opcional): Margen (0-10, default: 2)"
+					},
+					"response": [
+						{
+							"name": "Código de barras generado exitosamente",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"content\": \"ABC-12345\",\n    \"barcodeType\": \"CODE_128\",\n    \"width\": 300,\n    \"height\": 100\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseUrl}}/v1/barcode/generate",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"barcode",
+										"generate"
+									]
+								}
+							},
+							"status": "Created",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"body": "{\n    \"barcode\": \"data:image/png;base64,iVBORw0KGgoAAAANSUhEUg...\",\n    \"format\": \"PNG\",\n    \"barcodeType\": \"CODE_128\",\n    \"dimensions\": \"300x100\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Generar EAN-13",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"content\": \"5901234123457\",\n    \"barcodeType\": \"EAN_13\",\n    \"width\": 300,\n    \"height\": 100\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/v1/barcode/generate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"barcode",
+								"generate"
+							]
+						},
+						"description": "Genera un código EAN-13 (13 dígitos numéricos)"
+					},
+					"response": []
+				},
+				{
+					"name": "Generar EAN-8",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"content\": \"96385074\",\n    \"barcodeType\": \"EAN_8\",\n    \"width\": 200,\n    \"height\": 100\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/v1/barcode/generate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"barcode",
+								"generate"
+							]
+						},
+						"description": "Genera un código EAN-8 (8 dígitos numéricos)"
+					},
+					"response": []
+				},
+				{
+					"name": "Generar UPC-A",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"content\": \"012345678905\",\n    \"barcodeType\": \"UPC_A\",\n    \"width\": 300,\n    \"height\": 100\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/v1/barcode/generate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"barcode",
+								"generate"
+							]
+						},
+						"description": "Genera un código UPC-A (12 dígitos numéricos)"
+					},
+					"response": []
+				},
+				{
+					"name": "Generar Code 39",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"content\": \"CODE39TEST\",\n    \"barcodeType\": \"CODE_39\",\n    \"width\": 400,\n    \"height\": 100\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/v1/barcode/generate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"barcode",
+								"generate"
+							]
+						},
+						"description": "Genera un código Code 39 (alfanumérico mayúsculas)"
+					},
+					"response": []
+				},
+				{
+					"name": "Generar Code 128",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"content\": \"Code128-Test-123\",\n    \"barcodeType\": \"CODE_128\",\n    \"width\": 350,\n    \"height\": 100\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/v1/barcode/generate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"barcode",
+								"generate"
+							]
+						},
+						"description": "Genera un código Code 128 (alfanumérico completo)"
+					},
+					"response": []
+				},
+				{
+					"name": "Generar ITF",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"content\": \"1234567890\",\n    \"barcodeType\": \"ITF\",\n    \"width\": 300,\n    \"height\": 100\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/v1/barcode/generate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"barcode",
+								"generate"
+							]
+						},
+						"description": "Genera un código ITF - Interleaved 2 of 5 (número par de dígitos)"
+					},
+					"response": []
+				},
+				{
+					"name": "Generar PDF417",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"content\": \"PDF417 puede almacenar mucho más contenido que los códigos 1D tradicionales\",\n    \"barcodeType\": \"PDF_417\",\n    \"width\": 400,\n    \"height\": 150\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/v1/barcode/generate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"barcode",
+								"generate"
+							]
+						},
+						"description": "Genera un código PDF417 (2D, alta capacidad)"
+					},
+					"response": []
+				},
+				{
+					"name": "Generar Data Matrix",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"content\": \"DataMatrix123\",\n    \"barcodeType\": \"DATA_MATRIX\",\n    \"width\": 200,\n    \"height\": 200\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/v1/barcode/generate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"barcode",
+								"generate"
+							]
+						},
+						"description": "Genera un código Data Matrix (2D, compacto)"
+					},
+					"response": []
+				},
+				{
+					"name": "Generar código de barras (Imagen Directa)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v1/barcode/generate/image?content=ABC123&type=CODE_128&width=300&height=100",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"barcode",
+								"generate",
+								"image"
+							],
+							"query": [
+								{
+									"key": "content",
+									"value": "ABC123",
+									"description": "Contenido del código de barras"
+								},
+								{
+									"key": "type",
+									"value": "CODE_128",
+									"description": "Tipo de código de barras"
+								},
+								{
+									"key": "width",
+									"value": "300",
+									"description": "Ancho en píxeles"
+								},
+								{
+									"key": "height",
+									"value": "100",
+									"description": "Alto en píxeles"
+								}
+							]
+						},
+						"description": "Genera un código de barras y lo devuelve como imagen PNG directamente."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Information",
+			"description": "Endpoints informativos",
+			"item": [
+				{
+					"name": "Obtener tipos soportados",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v1/barcode/types",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"barcode",
+								"types"
+							]
+						},
+						"description": "Devuelve la lista de todos los tipos de códigos de barras soportados"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Colombian Documents (Documentos)",
+			"description": "Endpoints para extraer información de cualquier documento colombiano desde códigos PDF417. Detecta automáticamente el tipo de documento.",
+			"item": [
+				{
+					"name": "Extraer documento desde imagen",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "file",
+									"description": "Imagen del código de barras PDF417 del documento colombiano",
+									"type": "file",
+									"src": []
+								}
+							]
+						},
+						"url": {
+							"raw": "{{baseUrl}}/v1/colombian-document/extract/image",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"colombian-document",
+								"extract",
+								"image"
+							]
+						},
+						"description": "Sube una imagen del código de barras PDF417 de cualquier documento colombiano y extrae toda la información.\n\n**Tipos de documentos soportados:**\n- Cédula de Ciudadanía\n- Cédula de Extranjería\n- Licencia de Conducción\n- Tarjeta de Identidad\n- Y más...\n\n**El sistema detecta automáticamente el tipo de documento.**"
+					},
+					"response": []
+				},
+				{
+					"name": "Extraer documento desde URL",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"imageUrl\": \"https://example.com/document-barcode.png\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/v1/colombian-document/extract/url",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"colombian-document",
+								"extract",
+								"url"
+							]
+						},
+						"description": "Proporciona la URL de una imagen del código de barras PDF417 de un documento colombiano."
+					},
+					"response": []
+				},
+				{
+					"name": "Extraer documento desde Base64",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"base64Image\": \"iVBORw0KGgoAAAANSUhEUgAAASwAAABkCAYAAAA...\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/v1/colombian-document/extract/base64",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"colombian-document",
+								"extract",
+								"base64"
+							]
+						},
+						"description": "Proporciona una imagen en formato Base64 del código de barras PDF417 de un documento colombiano."
+					},
+					"response": []
+				},
+				{
+					"name": "Parsear contenido raw de documento",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"rawContent\": \"020316104302A         021074178292      157821120003146830MUÑOZ                  LOVERA                 CAMILO                 ERNESTO                0M19810317015001O+ 2\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/v1/colombian-document/parse",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"colombian-document",
+								"parse"
+							]
+						},
+						"description": "Parsea el contenido raw de un código de barras PDF417 de cualquier documento colombiano."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener tipos de documentos soportados",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v1/colombian-document/types",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"colombian-document",
+								"types"
+							]
+						},
+						"description": "Devuelve la lista de todos los tipos de documentos colombianos soportados."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Colombian ID (Cédula)",
+			"description": "Endpoints para extraer información de cédulas colombianas desde códigos PDF417",
+			"item": [
+				{
+					"name": "Extraer información de cédula desde imagen",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "file",
+									"description": "Imagen del código de barras PDF417 de la cédula colombiana",
+									"type": "file",
+									"src": []
+								}
+							]
+						},
+						"url": {
+							"raw": "{{baseUrl}}/v1/colombian-id/extract/image",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"colombian-id",
+								"extract",
+								"image"
+							]
+						},
+						"description": "Sube una imagen del código de barras PDF417 de una cédula colombiana y extrae toda la información personal.\n\n**Información extraída:**\n- Número de cédula\n- Nombres y apellidos\n- Fecha de nacimiento\n- Sexo\n- Tipo de sangre (RH)\n- Fecha de expedición\n- Lugar de expedición"
+					},
+					"response": [
+						{
+							"name": "Cédula extraída exitosamente",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "file",
+											"type": "file",
+											"src": "cedula-sample.png"
+										}
+									]
+								},
+								"url": {
+									"raw": "{{baseUrl}}/v1/colombian-id/extract/image",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"colombian-id",
+										"extract",
+										"image"
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"body": "{\n    \"documentType\": \"CEDULA_CIUDADANIA\",\n    \"documentNumber\": \"1074178292\",\n    \"firstName\": \"CAMILO\",\n    \"secondName\": \"ERNESTO\",\n    \"firstSurname\": \"MUÑOZ\",\n    \"secondSurname\": \"LOVERA\",\n    \"fullName\": \"CAMILO ERNESTO MUÑOZ LOVERA\",\n    \"birthDate\": \"1981-03-17\",\n    \"gender\": \"M\",\n    \"genderDescription\": \"Masculino\",\n    \"bloodType\": \"O+\",\n    \"issueDate\": \"2015-00-01\",\n    \"rawData\": \"020316104302A...\",\n    \"timestamp\": \"2025-11-27T10:30:00\"\n}"
+						}
+					]
+				},
+				{
+					"name": "Extraer información de cédula desde URL",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"imageUrl\": \"https://example.com/cedula-barcode.png\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/v1/colombian-id/extract/url",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"colombian-id",
+								"extract",
+								"url"
+							]
+						},
+						"description": "Proporciona la URL de una imagen del código de barras PDF417 de una cédula colombiana.\n\n**Campo requerido:** imageUrl"
+					},
+					"response": []
+				},
+				{
+					"name": "Extraer información de cédula desde Base64",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"base64Image\": \"iVBORw0KGgoAAAANSUhEUgAAASwAAABkCAYAAAA...\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/v1/colombian-id/extract/base64",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"colombian-id",
+								"extract",
+								"base64"
+							]
+						},
+						"description": "Proporciona una imagen en formato Base64 del código de barras PDF417 de una cédula colombiana.\n\n**Campo requerido:** base64Image"
+					},
+					"response": []
+				},
+				{
+					"name": "Parsear contenido raw de cédula",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"rawContent\": \"020316104302A         021074178292      157821120003146830MUÑOZ                  LOVERA                 CAMILO                 ERNESTO                0M19810317015001O+ 2\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/v1/colombian-id/parse",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"colombian-id",
+								"parse"
+							]
+						},
+						"description": "Parsea el contenido raw de un código de barras PDF417 de cédula colombiana ya decodificado.\n\n**Campo requerido:** rawContent\n\n**Útil para:** Cuando ya tienes el contenido decodificado del PDF417 y solo necesitas extraer la información estructurada."
+					},
+					"response": [
+						{
+							"name": "Contenido parseado exitosamente",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"rawContent\": \"020316104302A         021074178292      157821120003146830MUÑOZ                  LOVERA                 CAMILO                 ERNESTO                0M19810317015001O+ 2\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseUrl}}/v1/colombian-id/parse",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"colombian-id",
+										"parse"
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"body": "{\n    \"documentType\": \"CEDULA_CIUDADANIA\",\n    \"documentNumber\": \"1074178292\",\n    \"firstName\": \"CAMILO\",\n    \"secondName\": \"ERNESTO\",\n    \"firstSurname\": \"MUÑOZ\",\n    \"secondSurname\": \"LOVERA\",\n    \"fullName\": \"CAMILO ERNESTO MUÑOZ LOVERA\",\n    \"birthDate\": \"1981-03-17\",\n    \"gender\": \"M\",\n    \"genderDescription\": \"Masculino\",\n    \"bloodType\": \"O+\",\n    \"issueDate\": \"2015-00-01\",\n    \"rawData\": \"020316104302A...\",\n    \"timestamp\": \"2025-11-27T10:30:00\"\n}"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Health & Info",
+			"description": "Endpoints de monitoreo y estado del servicio",
+			"item": [
+				{
+					"name": "Health Check",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/actuator/health",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"actuator",
+								"health"
+							]
+						},
+						"description": "Verifica el estado de salud del servicio"
+					},
+					"response": []
+				},
+				{
+					"name": "Info",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/actuator/info",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"actuator",
+								"info"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "OpenAPI Docs",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api-docs",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api-docs"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		}
+	]
+}

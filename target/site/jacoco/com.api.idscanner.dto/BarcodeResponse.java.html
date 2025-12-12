@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BarcodeResponse.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">id-scanner-api</a> &gt; <a href="index.source.html" class="el_package">com.api.idscanner.dto</a> &gt; <span class="el_source">BarcodeResponse.java</span></div><h1>BarcodeResponse.java</h1><pre class="source lang-java linenums">package com.api.idscanner.dto;
+
+import lombok.Data;
+
+import java.time.LocalDateTime;
+import java.util.Map;
+
+/**
+ * Respuesta con el contenido extraído del código de barras.
+ */
+<span class="pc bpc" id="L11" title="23 of 54 branches missed.">@Data</span>
+public class BarcodeResponse {
+    
+<span class="fc" id="L14">    private String rawContent;</span>
+<span class="fc" id="L15">    private BarcodeType barcodeType;</span>
+<span class="fc" id="L16">    private String barcodeFormat;</span>
+<span class="fc" id="L17">    private Map&lt;String, Object&gt; parsedContent;</span>
+<span class="fc" id="L18">    private LocalDateTime timestamp;</span>
+<span class="fc" id="L19">    private BarcodeMetadata metadata;</span>
+
+    /**
+     * Metadatos adicionales del código de barras.
+     */
+<span class="pc bpc" id="L24" title="16 of 30 branches missed.">    @Data</span>
+    public static class BarcodeMetadata {
+<span class="fc" id="L26">        private Integer numBits;</span>
+<span class="fc" id="L27">        private String orientation;</span>
+<span class="fc" id="L28">        private Map&lt;String, Object&gt; resultPoints;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

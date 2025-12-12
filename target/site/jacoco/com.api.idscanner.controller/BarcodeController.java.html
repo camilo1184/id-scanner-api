@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BarcodeController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">id-scanner-api</a> &gt; <a href="index.source.html" class="el_package">com.api.idscanner.controller</a> &gt; <span class="el_source">BarcodeController.java</span></div><h1>BarcodeController.java</h1><pre class="source lang-java linenums">package com.api.idscanner.controller;
+
+import com.api.idscanner.dto.*;
+import com.api.idscanner.service.BarcodeService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.Map;
+
+/**
+ * Controlador REST para operaciones con códigos de barras.
+ */
+@RestController
+@RequestMapping(&quot;/v1/barcode&quot;)
+<span class="fc" id="L24">@RequiredArgsConstructor</span>
+@Tag(name = &quot;Barcode&quot;, description = &quot;API para lectura y generación de códigos de barras&quot;)
+public class BarcodeController {
+
+    private final BarcodeService barcodeService;
+
+    @Operation(
+        summary = &quot;Leer código de barras desde archivo de imagen&quot;,
+        description = &quot;Sube una imagen con un código de barras y extrae su contenido. &quot; +
+                     &quot;Soporta formatos: EAN-13, EAN-8, UPC-A, UPC-E, Code 39, Code 93, Code 128, ITF, Codabar, PDF417, Data Matrix, Aztec&quot;
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Código de barras decodificado exitosamente&quot;),
+        @ApiResponse(responseCode = &quot;400&quot;, description = &quot;Imagen inválida o código de barras no encontrado&quot;),
+        @ApiResponse(responseCode = &quot;415&quot;, description = &quot;Tipo de archivo no soportado&quot;)
+    })
+    @PostMapping(value = &quot;/read/image&quot;, consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity&lt;BarcodeResponse&gt; readBarcodeFromImage(
+            @RequestParam(&quot;file&quot;) MultipartFile file) {
+        
+<span class="fc bfc" id="L44" title="All 2 branches covered.">        if (file.isEmpty()) {</span>
+<span class="fc" id="L45">            throw new IllegalArgumentException(&quot;El archivo no puede estar vacío&quot;);</span>
+        }
+        
+<span class="fc" id="L48">        String contentType = file.getContentType();</span>
+<span class="fc bfc" id="L49" title="All 4 branches covered.">        if (contentType == null || !contentType.startsWith(&quot;image/&quot;)) {</span>
+<span class="fc" id="L50">            throw new IllegalArgumentException(&quot;Solo se permiten archivos de imagen&quot;);</span>
+        }
+        
+<span class="fc" id="L53">        BarcodeResponse response = barcodeService.readBarcodeFromImage(file);</span>
+<span class="fc" id="L54">        return ResponseEntity.ok(response);</span>
+    }
+
+    @Operation(
+        summary = &quot;Leer código de barras desde URL&quot;,
+        description = &quot;Proporciona la URL de una imagen con código de barras para extraer su contenido&quot;
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Código de barras decodificado exitosamente&quot;),
+        @ApiResponse(responseCode = &quot;400&quot;, description = &quot;URL inválida o código de barras no encontrado&quot;)
+    })
+    @PostMapping(&quot;/read/url&quot;)
+    public ResponseEntity&lt;BarcodeResponse&gt; readBarcodeFromUrl(
+            @Valid @RequestBody BarcodeUrlRequest request) {
+        
+<span class="fc" id="L69">        BarcodeResponse response = barcodeService.readBarcodeFromUrl(request.imageUrl());</span>
+<span class="fc" id="L70">        return ResponseEntity.ok(response);</span>
+    }
+
+    @Operation(
+        summary = &quot;Leer código de barras desde Base64&quot;,
+        description = &quot;Proporciona una imagen en formato Base64 con código de barras para extraer su contenido&quot;
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Código de barras decodificado exitosamente&quot;),
+        @ApiResponse(responseCode = &quot;400&quot;, description = &quot;Base64 inválido o código de barras no encontrado&quot;)
+    })
+    @PostMapping(&quot;/read/base64&quot;)
+    public ResponseEntity&lt;BarcodeResponse&gt; readBarcodeFromBase64(
+            @Valid @RequestBody BarcodeBase64Request request) {
+        
+<span class="fc" id="L85">        BarcodeResponse response = barcodeService.readBarcodeFromBase64(request.base64Image());</span>
+<span class="fc" id="L86">        return ResponseEntity.ok(response);</span>
+    }
+
+    @Operation(
+        summary = &quot;Generar código de barras&quot;,
+        description = &quot;Genera un código de barras con el contenido y formato especificado. &quot; +
+                     &quot;Tipos soportados: EAN_13, EAN_8, UPC_A, UPC_E, CODE_39, CODE_93, CODE_128, CODABAR, ITF, PDF_417, DATA_MATRIX, AZTEC&quot;
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = &quot;201&quot;, description = &quot;Código de barras generado exitosamente&quot;),
+        @ApiResponse(responseCode = &quot;400&quot;, description = &quot;Parámetros inválidos&quot;)
+    })
+    @PostMapping(&quot;/generate&quot;)
+    public ResponseEntity&lt;Map&lt;String, Object&gt;&gt; generateBarcode(
+            @Valid @RequestBody BarcodeGenerateRequest request) {
+        
+<span class="fc" id="L102">        String barcodeBase64 = barcodeService.generateBarcode(request);</span>
+        
+<span class="fc" id="L104">        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(</span>
+            &quot;barcode&quot;, &quot;data:image/png;base64,&quot; + barcodeBase64,
+            &quot;format&quot;, &quot;PNG&quot;,
+<span class="fc" id="L107">            &quot;barcodeType&quot;, request.getBarcodeType().toString(),</span>
+<span class="fc" id="L108">            &quot;dimensions&quot;, request.getWidth() + &quot;x&quot; + request.getHeight()</span>
+        ));
+    }
+
+    @Operation(
+        summary = &quot;Generar código de barras (imagen directa)&quot;,
+        description = &quot;Genera un código de barras y lo devuelve como imagen PNG&quot;
+    )
+    @GetMapping(value = &quot;/generate/image&quot;, produces = MediaType.IMAGE_PNG_VALUE)
+    public ResponseEntity&lt;byte[]&gt; generateBarcodeImage(
+            @RequestParam String content,
+            @RequestParam(defaultValue = &quot;CODE_128&quot;) BarcodeType type,
+            @RequestParam(defaultValue = &quot;300&quot;) Integer width,
+            @RequestParam(defaultValue = &quot;100&quot;) Integer height) {
+        
+<span class="fc" id="L123">        BarcodeGenerateRequest request = new BarcodeGenerateRequest();</span>
+<span class="fc" id="L124">        request.setContent(content);</span>
+<span class="fc" id="L125">        request.setBarcodeType(type);</span>
+<span class="fc" id="L126">        request.setWidth(width);</span>
+<span class="fc" id="L127">        request.setHeight(height);</span>
+        
+<span class="fc" id="L129">        String base64 = barcodeService.generateBarcode(request);</span>
+<span class="fc" id="L130">        byte[] imageBytes = java.util.Base64.getDecoder().decode(base64);</span>
+        
+<span class="fc" id="L132">        return ResponseEntity.ok()</span>
+<span class="fc" id="L133">            .contentType(MediaType.IMAGE_PNG)</span>
+<span class="fc" id="L134">            .body(imageBytes);</span>
+    }
+
+    @Operation(
+        summary = &quot;Obtener tipos de códigos de barras soportados&quot;,
+        description = &quot;Devuelve la lista de todos los tipos de códigos de barras soportados por el API&quot;
+    )
+    @GetMapping(&quot;/types&quot;)
+    public ResponseEntity&lt;Map&lt;String, Object&gt;&gt; getSupportedTypes() {
+<span class="fc" id="L143">        return ResponseEntity.ok(Map.of(</span>
+<span class="fc" id="L144">            &quot;1D_barcodes&quot;, Map.of(</span>
+                &quot;EAN_13&quot;, &quot;European Article Number - 13 dígitos (productos europeos)&quot;,
+                &quot;EAN_8&quot;, &quot;European Article Number - 8 dígitos (productos pequeños)&quot;,
+                &quot;UPC_A&quot;, &quot;Universal Product Code - 12 dígitos (USA/Canadá)&quot;,
+                &quot;UPC_E&quot;, &quot;Universal Product Code - 8 dígitos (comprimido)&quot;,
+                &quot;CODE_39&quot;, &quot;Code 39 - Alfanumérico (uso industrial)&quot;,
+                &quot;CODE_93&quot;, &quot;Code 93 - Alfanumérico compacto&quot;,
+                &quot;CODE_128&quot;, &quot;Code 128 - Alta densidad (logística)&quot;,
+                &quot;CODABAR&quot;, &quot;Codabar - Bibliotecas, bancos de sangre&quot;,
+                &quot;ITF&quot;, &quot;Interleaved 2 of 5 - Cajas de envío&quot;
+            ),
+<span class="fc" id="L155">            &quot;2D_barcodes&quot;, Map.of(</span>
+                &quot;PDF_417&quot;, &quot;PDF417 - Documentos de identidad&quot;,
+                &quot;DATA_MATRIX&quot;, &quot;Data Matrix - Componentes electrónicos&quot;,
+                &quot;AZTEC&quot;, &quot;Aztec Code - Billetes de transporte&quot;
+            ),
+<span class="fc" id="L160">            &quot;feed_barcodes&quot;, Map.of(</span>
+                &quot;RSS_14&quot;, &quot;GS1 DataBar - Retail&quot;,
+                &quot;RSS_EXPANDED&quot;, &quot;GS1 DataBar Expanded - Con datos adicionales&quot;
+            )
+        ));
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ColombianIdController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">id-scanner-api</a> &gt; <a href="index.source.html" class="el_package">com.api.idscanner.controller</a> &gt; <span class="el_source">ColombianIdController.java</span></div><h1>ColombianIdController.java</h1><pre class="source lang-java linenums">package com.api.idscanner.controller;
+
+import com.api.idscanner.dto.BarcodeBase64Request;
+import com.api.idscanner.dto.BarcodeUrlRequest;
+import com.api.idscanner.dto.ColombianIdResponse;
+import com.api.idscanner.service.ColombianIdService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+/**
+ * Controlador REST para extracción de información de cédulas colombianas.
+ */
+@RestController
+@RequestMapping(&quot;/v1/colombian-id&quot;)
+<span class="fc" id="L23">@RequiredArgsConstructor</span>
+@Tag(name = &quot;Colombian ID&quot;, description = &quot;API para extracción de información de cédulas colombianas desde código PDF417&quot;)
+public class ColombianIdController {
+
+    private final ColombianIdService colombianIdService;
+
+    @Operation(
+        summary = &quot;Extraer información de cédula desde imagen&quot;,
+        description = &quot;Sube una imagen del código PDF417 de una cédula colombiana y extrae toda la información personal&quot;
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Información extraída exitosamente&quot;),
+        @ApiResponse(responseCode = &quot;400&quot;, description = &quot;Imagen inválida o no es una cédula colombiana&quot;),
+        @ApiResponse(responseCode = &quot;415&quot;, description = &quot;Tipo de archivo no soportado&quot;)
+    })
+    @PostMapping(value = &quot;/extract/image&quot;, consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity&lt;ColombianIdResponse&gt; extractFromImage(
+            @RequestParam(&quot;file&quot;) MultipartFile file) {
+        
+<span class="fc bfc" id="L42" title="All 2 branches covered.">        if (file.isEmpty()) {</span>
+<span class="fc" id="L43">            throw new IllegalArgumentException(&quot;El archivo no puede estar vacío&quot;);</span>
+        }
+        
+<span class="fc" id="L46">        String contentType = file.getContentType();</span>
+<span class="fc bfc" id="L47" title="All 4 branches covered.">        if (contentType == null || !contentType.startsWith(&quot;image/&quot;)) {</span>
+<span class="fc" id="L48">            throw new IllegalArgumentException(&quot;Solo se permiten archivos de imagen&quot;);</span>
+        }
+        
+<span class="fc" id="L51">        ColombianIdResponse response = colombianIdService.extractFromImage(file);</span>
+<span class="fc" id="L52">        return ResponseEntity.ok(response);</span>
+    }
+
+    @Operation(
+        summary = &quot;Extraer información de cédula desde URL&quot;,
+        description = &quot;Proporciona la URL de una imagen con el código PDF417 de una cédula colombiana&quot;
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Información extraída exitosamente&quot;),
+        @ApiResponse(responseCode = &quot;400&quot;, description = &quot;URL inválida o no es una cédula colombiana&quot;)
+    })
+    @PostMapping(&quot;/extract/url&quot;)
+    public ResponseEntity&lt;ColombianIdResponse&gt; extractFromUrl(
+            @Valid @RequestBody BarcodeUrlRequest request) {
+        
+<span class="fc" id="L67">        ColombianIdResponse response = colombianIdService.extractFromUrl(request.imageUrl());</span>
+<span class="fc" id="L68">        return ResponseEntity.ok(response);</span>
+    }
+
+    @Operation(
+        summary = &quot;Extraer información de cédula desde Base64&quot;,
+        description = &quot;Proporciona una imagen en Base64 del código PDF417 de una cédula colombiana&quot;
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Información extraída exitosamente&quot;),
+        @ApiResponse(responseCode = &quot;400&quot;, description = &quot;Base64 inválido o no es una cédula colombiana&quot;)
+    })
+    @PostMapping(&quot;/extract/base64&quot;)
+    public ResponseEntity&lt;ColombianIdResponse&gt; extractFromBase64(
+            @Valid @RequestBody BarcodeBase64Request request) {
+        
+<span class="fc" id="L83">        ColombianIdResponse response = colombianIdService.extractFromBase64(request.base64Image());</span>
+<span class="fc" id="L84">        return ResponseEntity.ok(response);</span>
+    }
+
+    @Operation(
+        summary = &quot;Parsear contenido crudo de cédula&quot;,
+        description = &quot;Recibe el contenido crudo (rawContent) del PDF417 y extrae la información estructurada&quot;
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Información extraída exitosamente&quot;),
+        @ApiResponse(responseCode = &quot;400&quot;, description = &quot;Contenido inválido o no corresponde a una cédula colombiana&quot;)
+    })
+    @PostMapping(&quot;/parse&quot;)
+    public ResponseEntity&lt;ColombianIdResponse&gt; parseRawContent(
+            @RequestBody RawContentRequest request) {
+        
+<span class="fc bfc" id="L99" title="All 4 branches covered.">        if (request.rawContent() == null || request.rawContent().isEmpty()) {</span>
+<span class="fc" id="L100">            throw new IllegalArgumentException(&quot;El contenido no puede estar vacío&quot;);</span>
+        }
+        
+<span class="fc" id="L103">        ColombianIdResponse response = colombianIdService.parseRawContent(request.rawContent());</span>
+<span class="fc" id="L104">        return ResponseEntity.ok(response);</span>
+    }
+
+    /**
+     * Request para parsear contenido crudo.
+     */
+<span class="fc" id="L110">    public record RawContentRequest(String rawContent) {}</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

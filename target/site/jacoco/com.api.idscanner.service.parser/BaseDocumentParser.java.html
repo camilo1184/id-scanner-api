@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BaseDocumentParser.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">id-scanner-api</a> &gt; <a href="index.source.html" class="el_package">com.api.idscanner.service.parser</a> &gt; <span class="el_source">BaseDocumentParser.java</span></div><h1>BaseDocumentParser.java</h1><pre class="source lang-java linenums">package com.api.idscanner.service.parser;
+
+import com.api.idscanner.constants.Constants;
+import lombok.extern.slf4j.Slf4j;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
+import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoField;
+import java.util.regex.Pattern;
+
+/**
+ * Base abstract class for document parsers.
+ * Contains common utility methods shared across all parsers.
+ */
+<span class="fc" id="L17">@Slf4j</span>
+<span class="fc" id="L18">public abstract class BaseDocumentParser implements DocumentParser {</span>
+
+    // Common date formats
+    // For 2-digit years: years 00-49 are interpreted as 2000-2049, years 50-99 as 1950-1999
+<span class="fc" id="L22">    protected static final DateTimeFormatter DATE_FORMAT_DDMMYY = new DateTimeFormatterBuilder()</span>
+<span class="fc" id="L23">            .appendPattern(&quot;ddMM&quot;)</span>
+<span class="fc" id="L24">            .appendValueReduced(ChronoField.YEAR, 2, 2, LocalDate.now().getYear() - 80)</span>
+<span class="fc" id="L25">            .toFormatter();</span>
+    
+<span class="fc" id="L27">    protected static final DateTimeFormatter DATE_FORMAT_DDMMYYYY = DateTimeFormatter.ofPattern(&quot;ddMMyyyy&quot;);</span>
+
+    /**
+     * Extracts a substring and trims whitespace.
+     *
+     * @param content the source string
+     * @param start   start index (inclusive)
+     * @param end     end index (exclusive)
+     * @return trimmed substring or empty string if out of bounds
+     */
+    protected String extractAndTrim(String content, int start, int end) {
+<span class="fc bfc" id="L38" title="All 4 branches covered.">        if (content == null || start &gt;= content.length()) {</span>
+<span class="fc" id="L39">            return Constants.EMPTY_STRING;</span>
+        }
+<span class="fc" id="L41">        int safeEnd = Math.min(end, content.length());</span>
+<span class="fc" id="L42">        return content.substring(start, safeEnd).trim();</span>
+    }
+
+    /**
+     * Extracts a document number removing leading zeros.
+     *
+     * @param content the source string
+     * @param start   start index (inclusive)
+     * @param end     end index (exclusive)
+     * @return document number without leading zeros
+     */
+    protected String extractDocumentNumber(String content, int start, int end) {
+<span class="fc" id="L54">        String number = extractAndTrim(content, start, end);</span>
+<span class="fc" id="L55">        return number.replaceFirst(Constants.REGEX_LEADING_ZEROS, Constants.EMPTY_STRING);</span>
+    }
+
+    /**
+     * Parses gender code to description.
+     *
+     * @param code gender code (M/F)
+     * @return gender description (Male/Female) or original code
+     */
+    protected String parseGender(String code) {
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        if (code == null) {</span>
+<span class="fc" id="L66">            return null;</span>
+        }
+<span class="fc bfc" id="L68" title="All 3 branches covered.">        return switch (code.toUpperCase()) {</span>
+<span class="fc" id="L69">            case Constants.GENDER_MALE_CODE -&gt; Constants.GENDER_MALE_DESCRIPTION;</span>
+<span class="fc" id="L70">            case Constants.GENDER_FEMALE_CODE -&gt; Constants.GENDER_FEMALE_DESCRIPTION;</span>
+<span class="fc" id="L71">            default -&gt; code;</span>
+        };
+    }
+
+    /**
+     * Parses a date string with a given formatter.
+     *
+     * @param dateStr   date string to parse
+     * @param formatter the DateTimeFormatter to use
+     * @return parsed LocalDate or null if parsing fails
+     */
+    protected LocalDate parseDate(String dateStr, DateTimeFormatter formatter) {
+<span class="fc bfc" id="L83" title="All 4 branches covered.">        if (dateStr == null || dateStr.isEmpty()) {</span>
+<span class="fc" id="L84">            return null;</span>
+        }
+        try {
+<span class="fc" id="L87">            return LocalDate.parse(dateStr, formatter);</span>
+<span class="fc" id="L88">        } catch (DateTimeParseException e) {</span>
+<span class="fc" id="L89">            log.warn(Constants.LOG_WARN_COULD_NOT_PARSE_DATE, dateStr);</span>
+<span class="fc" id="L90">            return null;</span>
+        }
+    }
+
+    /**
+     * Parses a birth date trying multiple formats (YYYYMMDD and DDMMYYYY).
+     *
+     * @param dateStr date string to parse
+     * @return parsed LocalDate or null if parsing fails
+     */
+    protected LocalDate parseBirthDate(String dateStr) {
+<span class="fc bfc" id="L101" title="All 4 branches covered.">        if (dateStr == null || dateStr.length() &lt; 8) {</span>
+<span class="fc" id="L102">            return null;</span>
+        }
+        try {
+            // Try YYYYMMDD format
+<span class="fc bfc" id="L106" title="All 4 branches covered.">            if (dateStr.startsWith(&quot;19&quot;) || dateStr.startsWith(&quot;20&quot;)) {</span>
+<span class="fc" id="L107">                return LocalDate.parse(dateStr.substring(0, 8), Constants.DATE_FORMAT_YYYYMMDD);</span>
+            }
+            // Try DDMMYYYY format
+<span class="fc" id="L110">            return LocalDate.parse(dateStr.substring(0, 8), DATE_FORMAT_DDMMYYYY);</span>
+<span class="nc" id="L111">        } catch (DateTimeParseException e) {</span>
+<span class="nc" id="L112">            log.warn(Constants.LOG_WARN_COULD_NOT_PARSE_BIRTH_DATE, dateStr);</span>
+<span class="nc" id="L113">            return null;</span>
+        }
+    }
+
+    /**
+     * Builds a full name from individual name components.
+     *
+     * @param firstName     first name
+     * @param secondName    second name (optional)
+     * @param firstSurname  first surname
+     * @param secondSurname second surname (optional)
+     * @return full name string or null if all components are empty
+     */
+    protected String buildFullName(String firstName, String secondName,
+                                   String firstSurname, String secondSurname) {
+<span class="fc" id="L128">        StringBuilder fullName = new StringBuilder();</span>
+
+<span class="fc" id="L130">        appendIfNotEmpty(fullName, firstName, false);</span>
+<span class="fc" id="L131">        appendIfNotEmpty(fullName, secondName, true);</span>
+<span class="fc" id="L132">        appendIfNotEmpty(fullName, firstSurname, true);</span>
+<span class="fc" id="L133">        appendIfNotEmpty(fullName, secondSurname, true);</span>
+
+<span class="fc" id="L135">        String result = fullName.toString().trim();</span>
+<span class="fc bfc" id="L136" title="All 2 branches covered.">        return result.isEmpty() ? null : result;</span>
+    }
+
+    /**
+     * Appends a value to StringBuilder if not empty.
+     */
+    private void appendIfNotEmpty(StringBuilder sb, String value, boolean addSpace) {
+<span class="fc bfc" id="L143" title="All 4 branches covered.">        if (value != null &amp;&amp; !value.isEmpty()) {</span>
+<span class="fc bfc" id="L144" title="All 4 branches covered.">            if (addSpace &amp;&amp; !sb.isEmpty()) {</span>
+<span class="fc" id="L145">                sb.append(Constants.SPACE);</span>
+            }
+<span class="fc" id="L147">            sb.append(value);</span>
+        }
+<span class="fc" id="L149">    }</span>
+
+    /**
+     * Checks if a string appears to be a real name.
+     * Real names typically have vowels and are not just consonants.
+     *
+     * @param text text to check
+     * @return true if it looks like a real name
+     */
+    // Precompiled pattern with CANON_EQ for proper Unicode character handling
+<span class="fc" id="L159">    private static final Pattern VOWEL_PATTERN = Pattern.compile(&quot;.*[AEIOUÁÉÍÓÚ].*&quot;, Pattern.CANON_EQ);</span>
+<span class="fc" id="L160">    private static final Pattern CONSONANT_ONLY_PATTERN = Pattern.compile(&quot;^[BCDFGHJKLMNPQRSTVWXYZ]+$&quot;);</span>
+
+    protected boolean isLikelyName(String text) {
+<span class="fc bfc" id="L163" title="All 4 branches covered.">        if (text == null || text.length() &lt; 3) {</span>
+<span class="fc" id="L164">            return false;</span>
+        }
+        // A real name must have at least one vowel
+<span class="fc" id="L167">        boolean hasVowel = VOWEL_PATTERN.matcher(text).matches();</span>
+        // Avoid typical codes that are only consonants
+<span class="fc" id="L169">        boolean looksLikeCode = CONSONANT_ONLY_PATTERN.matcher(text).matches();</span>
+<span class="pc bpc" id="L170" title="1 of 4 branches missed.">        return hasVowel &amp;&amp; !looksLikeCode;</span>
+    }
+
+    /**
+     * Extracts blood type from content at a given position.
+     *
+     * @param content  the source string
+     * @param startPos position to start searching
+     * @return blood type string or null if not found
+     */
+    protected String extractBloodType(String content, int startPos) {
+<span class="fc bfc" id="L181" title="All 4 branches covered.">        if (content == null || content.length() &lt;= startPos + 3) {</span>
+<span class="fc" id="L182">            return null;</span>
+        }
+
+<span class="fc" id="L185">        String bloodSection = content.substring(startPos, Math.min(startPos + 10, content.length()));</span>
+
+        // Blood type patterns ordered by specificity
+<span class="fc" id="L188">        String[] patterns = {&quot;AB+&quot;, &quot;AB-&quot;, &quot;O+&quot;, &quot;O-&quot;, &quot;A+&quot;, &quot;A-&quot;, &quot;B+&quot;, &quot;B-&quot;};</span>
+<span class="fc bfc" id="L189" title="All 2 branches covered.">        for (String pattern : patterns) {</span>
+<span class="fc bfc" id="L190" title="All 2 branches covered.">            if (bloodSection.contains(pattern) ||</span>
+<span class="fc bfc" id="L191" title="All 2 branches covered.">                bloodSection.contains(pattern.replace(&quot;+&quot;, &quot; +&quot;).replace(&quot;-&quot;, &quot; -&quot;))) {</span>
+<span class="fc" id="L192">                return pattern;</span>
+            }
+        }
+<span class="fc" id="L195">        return null;</span>
+    }
+
+    /**
+     * Cleans a name string by fixing encoding issues and removing invalid characters.
+     *
+     * @param name the name to clean
+     * @return cleaned name or null if empty
+     */
+    protected String cleanName(String name) {
+<span class="fc bfc" id="L205" title="All 2 branches covered.">        if (name == null) {</span>
+<span class="fc" id="L206">            return null;</span>
+        }
+
+<span class="fc" id="L209">        String cleaned = name;</span>
+
+        // Fix common misencoded UTF-8 characters (ISO-8859-1 interpreted as UTF-8)
+        // Pattern: Ã followed by another character represents Latin characters
+        // MUÃOZ -&gt; MUÑOZ
+<span class="fc" id="L214">        cleaned = cleaned</span>
+                // Uppercase Ñ: can come as Ã' or Ã + special char
+<span class="fc" id="L216">                .replace(&quot;Ã'&quot;, &quot;Ñ&quot;)</span>
+<span class="fc" id="L217">                .replace(&quot;Ã\u0091&quot;, &quot;Ñ&quot;)  // Ã + char 145</span>
+<span class="fc" id="L218">                .replace(&quot;Ã±&quot;, &quot;ñ&quot;)</span>
+                // Uppercase accented vowels
+<span class="fc" id="L220">                .replace(&quot;Ã\u0081&quot;, &quot;Á&quot;)  // Á</span>
+<span class="fc" id="L221">                .replace(&quot;Ã\u0089&quot;, &quot;É&quot;)  // É</span>
+<span class="fc" id="L222">                .replace(&quot;Ã\u008D&quot;, &quot;Í&quot;)  // Í</span>
+<span class="fc" id="L223">                .replace(&quot;Ã\u0093&quot;, &quot;Ó&quot;)  // Ó</span>
+<span class="fc" id="L224">                .replace(&quot;Ã\u009A&quot;, &quot;Ú&quot;)  // Ú</span>
+                // Lowercase accented vowels
+<span class="fc" id="L226">                .replace(&quot;Ã¡&quot;, &quot;á&quot;)</span>
+<span class="fc" id="L227">                .replace(&quot;Ã©&quot;, &quot;é&quot;)</span>
+<span class="fc" id="L228">                .replace(&quot;Ã­&quot;, &quot;í&quot;)</span>
+<span class="fc" id="L229">                .replace(&quot;Ã³&quot;, &quot;ó&quot;)</span>
+<span class="fc" id="L230">                .replace(&quot;Ãº&quot;, &quot;ú&quot;)</span>
+                // Common junk characters
+<span class="fc" id="L232">                .replace(&quot;Â&quot;, &quot;&quot;)</span>
+<span class="fc" id="L233">                .replace(&quot;¿&quot;, &quot;&quot;);</span>
+        // Fix common encoding issues with Ñ character
+<span class="fc" id="L235">        cleaned = Pattern.compile(&quot;Ã(?=[BCDFGHJKLMNPQRSTVWXYZ])&quot;, Pattern.CANON_EQ).matcher(cleaned).replaceAll(&quot;Ñ&quot;);</span>
+<span class="fc" id="L236">        cleaned = Pattern.compile(&quot;Ã(?=[bcdfghjklmnpqrstvwxyz])&quot;, Pattern.CANON_EQ).matcher(cleaned).replaceAll(&quot;ñ&quot;);</span>
+<span class="fc" id="L237">        cleaned = Pattern.compile(&quot;Ã(?=\\s|$)&quot;, Pattern.CANON_EQ).matcher(cleaned).replaceAll(&quot;Ñ&quot;);</span>
+        
+        // Specific case: ÃO -&gt; ÑO (very common: MUÑOZ, PEÑALOZA, etc.)
+<span class="fc" id="L240">        cleaned = cleaned.replace(&quot;ÃO&quot;, &quot;ÑO&quot;);</span>
+<span class="fc" id="L241">        cleaned = cleaned.replace(&quot;Ão&quot;, &quot;ño&quot;);</span>
+        // Remove control and non-printable characters
+<span class="fc" id="L243">        cleaned = Pattern.compile(&quot;[\\x00-\\x1F\\x7F-\\x9F]&quot;).matcher(cleaned).replaceAll(&quot;&quot;);</span>
+<span class="fc" id="L244">        cleaned = Pattern.compile(&quot;\\s+&quot;).matcher(cleaned).replaceAll(&quot; &quot;);</span>
+<span class="fc" id="L245">        cleaned = cleaned.trim();</span>
+
+        // Remove any remaining loose Ã
+<span class="fc" id="L248">        cleaned = cleaned.replace(&quot;Ã&quot;, &quot;&quot;);</span>
+
+<span class="fc bfc" id="L250" title="All 2 branches covered.">        return cleaned.isEmpty() ? null : cleaned;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

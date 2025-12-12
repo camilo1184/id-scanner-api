@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CedulaExtranjeriaParser.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">id-scanner-api</a> &gt; <a href="index.source.html" class="el_package">com.api.idscanner.service.parser</a> &gt; <span class="el_source">CedulaExtranjeriaParser.java</span></div><h1>CedulaExtranjeriaParser.java</h1><pre class="source lang-java linenums">package com.api.idscanner.service.parser;
+
+import com.api.idscanner.constants.Constants;
+import com.api.idscanner.dto.ColombianDocumentResponse;
+import com.api.idscanner.dto.DocumentType;
+import com.api.idscanner.exception.BarcodeProcessingException;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Parser for Colombian Foreigner ID (Cédula de Extranjería).
+ */
+<span class="fc" id="L16">@Slf4j</span>
+@Component
+<span class="fc" id="L18">public class CedulaExtranjeriaParser extends BaseDocumentParser {</span>
+
+    @Override
+    public boolean canParse(String rawContent) {
+<span class="fc bfc" id="L22" title="All 4 branches covered.">        if (rawContent == null || rawContent.length() &lt; 50) {</span>
+<span class="fc" id="L23">            return false;</span>
+        }
+        
+<span class="fc" id="L26">        String upper = rawContent.toUpperCase();</span>
+        
+        // Foreigner ID indicators
+<span class="fc bfc" id="L29" title="All 4 branches covered.">        return upper.contains(&quot;EXTRANJERIA&quot;) || upper.contains(&quot;EXTRANJERÍA&quot;) ||</span>
+<span class="fc bfc" id="L30" title="All 4 branches covered.">               upper.contains(&quot;CE &quot;) || upper.contains(&quot;FOREIGNER&quot;) ||</span>
+<span class="fc bfc" id="L31" title="All 4 branches covered.">               (upper.contains(&quot;VISA&quot;) &amp;&amp; !upper.contains(&quot;LICENCIA&quot;));</span>
+    }
+
+    @Override
+    public ColombianDocumentResponse parse(String rawContent) {
+<span class="fc" id="L36">        log.info(&quot;Parsing Foreigner ID. Length: {}&quot;, rawContent.length());</span>
+        
+        try {
+<span class="fc" id="L39">            Map&lt;String, Object&gt; additionalData = new HashMap&lt;&gt;();</span>
+            
+            // Foreigner-specific information
+<span class="fc" id="L42">            ColombianDocumentResponse.ForeignerInfo foreignerInfo = ColombianDocumentResponse.ForeignerInfo.builder()</span>
+<span class="fc" id="L43">                .countryOfOrigin(extractCountry(rawContent))</span>
+<span class="fc" id="L44">                .visaType(extractVisaType(rawContent))</span>
+<span class="fc" id="L45">                .build();</span>
+            
+<span class="fc" id="L47">            return ColombianDocumentResponse.builder()</span>
+<span class="fc" id="L48">                .documentType(DocumentType.CEDULA_EXTRANJERIA)</span>
+<span class="fc" id="L49">                .documentTypeDescription(DocumentType.CEDULA_EXTRANJERIA.getDescription())</span>
+<span class="fc" id="L50">                .documentNumber(extractDocumentNumber(rawContent))</span>
+<span class="fc" id="L51">                .foreignerInfo(foreignerInfo)</span>
+<span class="fc" id="L52">                .additionalData(additionalData)</span>
+<span class="fc" id="L53">                .build();</span>
+                
+<span class="nc" id="L55">        } catch (Exception e) {</span>
+<span class="nc" id="L56">            log.error(Constants.LOG_ERROR_PARSING_FOREIGNER_ID, e.getMessage());</span>
+<span class="nc" id="L57">            throw new BarcodeProcessingException(Constants.ERROR_PARSING_FOREIGNER_ID + e.getMessage(), e);</span>
+        }
+    }
+
+    @Override
+    public DocumentType getDocumentType() {
+<span class="fc" id="L63">        return DocumentType.CEDULA_EXTRANJERIA;</span>
+    }
+
+    @Override
+    public int getPriority() {
+<span class="fc" id="L68">        return 70;</span>
+    }
+
+    private String extractDocumentNumber(String rawContent) {
+<span class="fc" id="L72">        java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(&quot;\\d{6,12}&quot;);</span>
+<span class="fc" id="L73">        java.util.regex.Matcher matcher = pattern.matcher(rawContent);</span>
+        
+<span class="fc bfc" id="L75" title="All 2 branches covered.">        if (matcher.find()) {</span>
+<span class="fc" id="L76">            return matcher.group().replaceFirst(Constants.REGEX_LEADING_ZEROS, Constants.EMPTY_STRING);</span>
+        }
+<span class="fc" id="L78">        return null;</span>
+    }
+
+    @SuppressWarnings(&quot;java:S1172&quot;) // Parameter kept for API consistency with other parsers
+    private String extractCountry(String rawContent) {
+        // Basic implementation - can be expanded with country list
+<span class="fc" id="L84">        return null;</span>
+    }
+
+    private String extractVisaType(String rawContent) {
+<span class="fc" id="L88">        String upper = rawContent.toUpperCase();</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">        if (upper.contains(&quot;TRABAJO&quot;)) return &quot;Work&quot;;</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">        if (upper.contains(&quot;ESTUDIANTE&quot;)) return &quot;Student&quot;;</span>
+<span class="fc bfc" id="L91" title="All 2 branches covered.">        if (upper.contains(&quot;RESIDENTE&quot;)) return &quot;Resident&quot;;</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">        if (upper.contains(&quot;TURISTA&quot;)) return &quot;Tourist&quot;;</span>
+<span class="fc" id="L93">        return null;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

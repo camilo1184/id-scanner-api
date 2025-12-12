@@ -1,0 +1,91 @@
+========================================
+INSTRUCCIONES PARA SUBIR A GITHUB
+========================================
+
+1. DESCOMPRIMIR EL ARCHIVO
+   - Extraer IDScannerAPI-complete.zip en tu nuevo computador
+
+2. INICIALIZAR GIT
+   cd IDScannerAPI
+   git init
+   git add .
+   git commit -m "Initial commit: ID Scanner API con cobertura 90%+"
+
+3. CREAR REPOSITORIO EN GITHUB
+   - Ve a https://github.com/new
+   - Nombre sugerido: id-scanner-api
+   - Descripción: "API REST para lectura y procesamiento de documentos de identidad - Spring Boot 3.2"
+   - NO inicialices con README (ya lo tienes)
+
+4. CONECTAR Y SUBIR
+   git remote add origin https://github.com/TU_USUARIO/barcode-reader-api.git
+   git branch -M main
+   git push -u origin main
+
+========================================
+CONTENIDO DEL PROYECTO
+========================================
+
+✅ Código fuente completo (src/)
+✅ Configuración Maven (pom.xml)
+✅ Documentación (README.md)
+✅ Colección Postman (postman/)
+✅ Tests (772 tests, 90%+ cobertura)
+✅ Archivos compilados (target/)
+
+========================================
+ARCHIVOS A CREAR EN GITHUB (OPCIONAL)
+========================================
+
+Puedes agregar estos archivos después del primer commit:
+
+1. .gitignore
+---
+target/
+*.class
+*.log
+*.jar
+*.war
+*.ear
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+2. .github/workflows/ci.yml (GitHub Actions)
+---
+name: CI
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v3
+    - uses: actions/setup-java@v3
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+    - name: Build with Maven
+      run: mvn clean verify
+    - name: Generate Coverage Report
+      run: mvn jacoco:report
+
+========================================
+PRÓXIMOS PASOS PARA PRODUCCIÓN
+========================================
+
+Antes de desplegar a producción, considera implementar:
+
+🔴 CRÍTICO:
+- Spring Security (autenticación/autorización)
+- Perfiles de entorno (dev/test/prod)
+- Dockerfile para containerización
+- Variables de entorno para configuración
+
+🟡 RECOMENDADO:
+- Pipeline CI/CD completo
+- Monitoreo y observabilidad
+- Circuit breakers (Resilience4j)
+- Rate limiting
+
+========================================

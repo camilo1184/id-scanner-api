@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Constants.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">id-scanner-api</a> &gt; <a href="index.source.html" class="el_package">com.api.idscanner.constants</a> &gt; <span class="el_source">Constants.java</span></div><h1>Constants.java</h1><pre class="source lang-java linenums">package com.api.idscanner.constants;
+
+import java.time.format.DateTimeFormatter;
+
+/**
+ * Global constants for the Barcode Reader API.
+ * This class centralizes all string literals and constants to avoid duplication
+ * and facilitate maintenance.
+ */
+public final class Constants {
+
+    private Constants() {
+        // Prevent instantiation
+    }
+
+    // ========== Date Formats ==========
+    public static final String DATE_PATTERN_YYYYMMDD = &quot;yyyyMMdd&quot;;
+<span class="fc" id="L18">    public static final DateTimeFormatter DATE_FORMAT_YYYYMMDD = DateTimeFormatter.ofPattern(DATE_PATTERN_YYYYMMDD);</span>
+
+    // ========== Field Names (Map Keys) ==========
+    public static final String FIELD_FIRST_NAME = &quot;firstName&quot;;
+    public static final String FIELD_SECOND_NAME = &quot;secondName&quot;;
+    public static final String FIELD_FIRST_SURNAME = &quot;firstSurname&quot;;
+    public static final String FIELD_SECOND_SURNAME = &quot;secondSurname&quot;;
+    public static final String FIELD_DOCUMENT_NUMBER = &quot;documentNumber&quot;;
+    public static final String FIELD_BIRTH_DATE = &quot;birthDate&quot;;
+    public static final String FIELD_BLOOD_TYPE = &quot;bloodType&quot;;
+    public static final String FIELD_GENDER = &quot;gender&quot;;
+    public static final String FIELD_RAW_CATEGORIES = &quot;rawCategories&quot;;
+    public static final String FIELD_TYPE = &quot;type&quot;;
+    public static final String FIELD_VALUE = &quot;value&quot;;
+    public static final String FIELD_COUNTRY = &quot;country&quot;;
+    public static final String FIELD_MANUFACTURER = &quot;manufacturer&quot;;
+    public static final String FIELD_PRODUCT = &quot;product&quot;;
+    public static final String FIELD_CHECK_DIGIT = &quot;checkDigit&quot;;
+    public static final String FIELD_ALPHANUMERIC = &quot;alphanumeric&quot;;
+    public static final String FIELD_IS_2D = &quot;is2D&quot;;
+    public static final String FIELD_NUMBER_SYSTEM = &quot;numberSystem&quot;;
+    public static final String FIELD_NUMERIC_ONLY = &quot;numericOnly&quot;;
+    public static final String FIELD_USAGE = &quot;usage&quot;;
+
+    // ========== Gender Values ==========
+    public static final String GENDER_MALE_CODE = &quot;M&quot;;
+    public static final String GENDER_FEMALE_CODE = &quot;F&quot;;
+    public static final String GENDER_MALE_DESCRIPTION = &quot;Male&quot;;
+    public static final String GENDER_FEMALE_DESCRIPTION = &quot;Female&quot;;
+
+    // ========== Error Messages ==========
+    public static final String ERROR_COULD_NOT_READ_IMAGE = &quot;Could not read image. Unsupported format.&quot;;
+    public static final String ERROR_COULD_NOT_READ_IMAGE_URL = &quot;Could not read image from URL.&quot;;
+    public static final String ERROR_COULD_NOT_DECODE_BASE64 = &quot;Could not decode Base64 image.&quot;;
+    public static final String ERROR_PROCESSING_IMAGE_FILE = &quot;Error processing image file: &quot;;
+    public static final String ERROR_GETTING_IMAGE_URL = &quot;Error getting image from URL: &quot;;
+    public static final String ERROR_INVALID_BASE64 = &quot;Invalid Base64 format: &quot;;
+    public static final String ERROR_PROCESSING_BASE64 = &quot;Error processing Base64 image: &quot;;
+    public static final String ERROR_GENERATING_BARCODE = &quot;Error generating barcode: &quot;;
+    public static final String ERROR_PROCESSING_IMAGE = &quot;Error processing image: &quot;;
+    public static final String ERROR_PARSING_CITIZENSHIP_ID = &quot;Error parsing citizenship ID: &quot;;
+    public static final String ERROR_PARSING_IDENTITY_CARD = &quot;Error parsing Identity Card: &quot;;
+    public static final String ERROR_PARSING_DRIVERS_LICENSE = &quot;Error parsing driver's license: &quot;;
+    public static final String ERROR_PARSING_FOREIGNER_ID = &quot;Error parsing foreigner ID: &quot;;
+    public static final String ERROR_PROCESSING_ID_CARD = &quot;Error processing ID card information: &quot;;
+    public static final String ERROR_COULD_NOT_IDENTIFY_DOCUMENT = &quot;Could not identify document type. &quot;;
+
+    // ========== Log Messages ==========
+    public static final String LOG_ERROR_READING_IMAGE_FILE = &quot;Error reading image file&quot;;
+    public static final String LOG_ERROR_READING_IMAGE_URL = &quot;Error reading image from URL&quot;;
+    public static final String LOG_ERROR_DECODING_BASE64 = &quot;Error decoding Base64&quot;;
+    public static final String LOG_ERROR_PROCESSING_BASE64_IMAGE = &quot;Error processing Base64 image&quot;;
+    public static final String LOG_ERROR_GENERATING_BARCODE = &quot;Error generating barcode&quot;;
+    public static final String LOG_ERROR_WRITING_BARCODE_IMAGE = &quot;Error writing barcode image&quot;;
+    public static final String LOG_ERROR_PARSING_COLOMBIAN_ID = &quot;Error parsing Colombian ID card: {}&quot;;
+    public static final String LOG_ERROR_PARSING_CITIZENSHIP_ID = &quot;Error parsing citizenship ID: {}&quot;;
+    public static final String LOG_ERROR_PARSING_IDENTITY_CARD = &quot;Error parsing Identity Card: {}&quot;;
+    public static final String LOG_ERROR_PARSING_DRIVERS_LICENSE = &quot;Error parsing driver's license: {}&quot;;
+    public static final String LOG_ERROR_PARSING_FOREIGNER_ID = &quot;Error parsing foreigner ID: {}&quot;;
+    public static final String LOG_WARN_COULD_NOT_PARSE_DATE = &quot;Could not parse date: {}&quot;;
+    public static final String LOG_WARN_COULD_NOT_PARSE_BIRTH_DATE = &quot;Could not parse birth date: {}&quot;;
+    public static final String LOG_WARN_COULD_NOT_PARSE_EXPEDITION_DATE = &quot;Could not parse expedition date: {}&quot;;
+    public static final String LOG_WARN_COULD_NOT_EXTRACT_TI_DOC_NUMBER = &quot;Could not extract TI document number&quot;;
+
+    // ========== Regex Patterns ==========
+    public static final String REGEX_LEADING_ZEROS = &quot;^0+(?!$)&quot;;
+    public static final String REGEX_DIGITS_ONLY = &quot;\\d+&quot;;
+    public static final String REGEX_EIGHT_DIGITS = &quot;\\d{8}&quot;;
+    public static final String REGEX_MULTIPLE_SPACES = &quot;\\s+&quot;;
+
+    // ========== Driver's License Categories ==========
+<span class="fc" id="L89">    private static final String[] LICENSE_CATEGORIES = {&quot;A1&quot;, &quot;A2&quot;, &quot;B1&quot;, &quot;B2&quot;, &quot;B3&quot;, &quot;C1&quot;, &quot;C2&quot;, &quot;C3&quot;};</span>
+    
+    /**
+     * Returns a copy of the valid license categories array to prevent modification.
+     * @return copy of valid license categories
+     */
+    public static String[] getValidLicenseCategories() {
+<span class="fc" id="L96">        return LICENSE_CATEGORIES.clone();</span>
+    }
+
+    // ========== Miscellaneous ==========
+    public static final String EMPTY_STRING = &quot;&quot;;
+    public static final String SPACE = &quot; &quot;;
+    public static final String RH_POSITIVE = &quot;+&quot;;
+    public static final String RH_NEGATIVE = &quot;-&quot;;
+
+    // ========== Country Names ==========
+    public static final String COUNTRY_USA_CANADA = &quot;USA &amp; Canada&quot;;
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>
